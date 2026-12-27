@@ -105,7 +105,7 @@ The integration exposes entities grouped under the standard Home Assistant devic
 
 | Entity | Platform | Description |
 |---|---|---|
-| **Thermostat** | Climate | Target setpoint control (10°C to 40°C) and heater armed state control via HVAC modes (`HEAT`/`OFF`) |
+| **Thermostat** | Climate | User setpoint and requested mode (`HEAT`/`OFF`) |
 | **Jets** | Fan | Jets / pump speed control |
 | **Heating** | Switch | Heating manual ON/OFF (available when **Manual heating** is ON) |
 | **Ozone** | Switch | Ozone ON/OFF (available when **Manual ozone** is ON) |
@@ -139,8 +139,10 @@ If PV heating is explicitly switched off after such a restart, the integration a
 |---|---|
 | **Current temperature** | Current water temp in °C |
 | **Setpoint temperature** | Current target temperature in °C |
+| **Heating element active** (Binary Sensor) | Controller feedback that the heating element relay is active |
 | **Status** | Current operational status (`off`, `standby`, `circulation`, `heating`, `ozone`) with dynamic icons |
 | **Jets** | Current jets speed state (`off`, `low`, `high`) |
+| **Calculated power** | Estimated active power in watts, calculated from the active spa components |
 
 ### Configuration
 
@@ -155,6 +157,14 @@ These entities allow managing the schedules and operating modes of the spa:
 | **Filter slot 1/2** | Switch | Enable/disable filtration schedule slots |
 | **Heat slot 1/2 begin/end** | Time | Heating schedule start and end times (HH:MM) |
 | **Filter slot 1/2 begin/end** | Time | Filtration schedule start and end times (HH:MM) |
+| **Pump low / circulation power** | Number | Estimated watts while jets are low or circulation is active (default: 370 W) |
+| **Pump high power** | Number | Estimated watts while jets are high (default: 2100 W) |
+| **Heating power** | Number | Estimated watts while heating is active (default: 2780 W) |
+| **Ozone power** | Number | Estimated watts while ozone is active (default: 20 W) |
+| **Light power** | Number | Estimated watts while the light is active (default: 5 W) |
+| **Blower power** | Number | Estimated watts while the blower is active (default: 400 W) |
+
+The calculated power is an estimate based on these configurable component values, not a measured electrical reading. The defaults match the former Home Assistant template calculation.
 
 ### Diagnostics
 

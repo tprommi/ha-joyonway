@@ -25,7 +25,7 @@ from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature, PRECISION_W
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from .const import OPTIMISTIC_TIMEOUT_SECONDS
+from .const import HEATER_CONFIRMATION_TIMEOUT_SECONDS, OPTIMISTIC_TIMEOUT_SECONDS
 from .coordinator import JoyonwayCoordinator, JoyonwayConfigEntry
 from .entity import JoyonwayCoordinatorEntity, device_info
 
@@ -145,11 +145,11 @@ class SpaClimate(JoyonwayCoordinatorEntity, ClimateEntity):
             self._pending_hvac_timeout_task = None
 
     async def _pending_hvac_timeout(self) -> None:
-        await asyncio.sleep(OPTIMISTIC_TIMEOUT_SECONDS)
+        await asyncio.sleep(HEATER_CONFIRMATION_TIMEOUT_SECONDS)
         _LOGGER.warning(
             "Thermostat: HVAC mode %s not confirmed by spa within %ds, reverting",
             self._pending_hvac_mode,
-            int(OPTIMISTIC_TIMEOUT_SECONDS),
+            int(HEATER_CONFIRMATION_TIMEOUT_SECONDS),
         )
         self._pending_hvac_mode = None
         self._pending_hvac_timeout_task = None
@@ -172,7 +172,7 @@ class SpaClimate(JoyonwayCoordinatorEntity, ClimateEntity):
             current_temperature = self.coordinator.data.get("current_temperature")
             if current_temperature is not None:
                 return float(current_temperature)
-        if (pv.active or pv.restoring_user_target) and pv.user_setpoint is not None:
+        if pv.user_setpoint is not None:
             return float(pv.user_setpoint)
         if self.coordinator.data is None:
             return None
@@ -204,8 +204,7 @@ class SpaClimate(JoyonwayCoordinatorEntity, ClimateEntity):
           - HVACMode.OFF → OFF
           - heating → HEATING (actively heating water)
           - circulation → PREHEATING (jet running pre/post-heat)
-          - ozone → FAN
-          - standby / other → IDLE
+          - ozone / standby / other → IDLE
         """
         if self.coordinator.data is None:
             return None
@@ -218,8 +217,6 @@ class SpaClimate(JoyonwayCoordinatorEntity, ClimateEntity):
             return HVACAction.HEATING
         if status == "circulation":
             return HVACAction.PREHEATING
-        if status == "ozone":
-            return HVACAction.FAN
         return HVACAction.IDLE
 
     @property
@@ -288,16 +285,19 @@ class SpaClimate(JoyonwayCoordinatorEntity, ClimateEntity):
             overrides={"heater_enabled": on},
             build_fn=_build_heater,
             on_failure=_on_failure,
+            wait_for_confirmation=False,
         )
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
-        """Set target temperature with debouncing for slider support.
-
-        When the slider is dragged, this gets called many times rapidly.
-        We debounce: wait TEMP_DEBOUNCE_SECONDS after the last call, then
-        send only the final value. This prevents flooding the RS485 bus.
-        """
+        """Set target temperature and optionally HVAC mode."""
         temperature = kwargs.get(ATTR_TEMPERATURE)
+        hvac_mode = kwargs.get("hvac_mode")
+
+        # Handle an optional HVAC mode supplied with climate.set_temperature.
+        if hvac_mode is not None:
+            await self.async_set_hvac_mode(hvac_mode)
+
+        # A temperature is optional when only the HVAC mode is being changed.
         if temperature is None:
             return
 
