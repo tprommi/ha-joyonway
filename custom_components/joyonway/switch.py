@@ -11,13 +11,19 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import OZONE_MODE_MANUAL, OPTIMISTIC_TIMEOUT_SECONDS, OPT_AUTO_SYNC_CLOCK
+from .const import (
+    HEATER_CONFIRMATION_TIMEOUT_SECONDS,
+    OZONE_MODE_MANUAL,
+    OPTIMISTIC_TIMEOUT_SECONDS,
+    OPT_AUTO_SYNC_CLOCK,
+)
 from .coordinator import (
     IntentBuildError,
     JoyonwayCoordinator,
     JoyonwayConfigEntry,
 )
 from .entity import JoyonwayCoordinatorEntity, device_info, validate_schedule_data
+from .pv_heating import PVHeatingEnabledSwitch, PVHeatingReleaseSwitch
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -35,6 +41,8 @@ async def async_setup_entry(
         SpaOzoneSwitch(coordinator, entry),
         *([SpaBlowerSwitch(coordinator, entry)] if coordinator.has_blower else []),
         SpaAutoClockSyncSwitch(coordinator, entry),
+        PVHeatingEnabledSwitch(coordinator, entry),
+        PVHeatingReleaseSwitch(coordinator, entry),
         SpaScheduleSlotSwitch(coordinator, entry, "heat", 1),
         SpaScheduleSlotSwitch(coordinator, entry, "heat", 2),
         SpaScheduleSlotSwitch(coordinator, entry, "filter", 1),
@@ -96,11 +104,11 @@ class _SpaTargetStateSwitch(JoyonwayCoordinatorEntity, SwitchEntity):
             self._pending_task = None
 
     async def _pending_timeout(self) -> None:
-        await asyncio.sleep(OPTIMISTIC_TIMEOUT_SECONDS)
+        await asyncio.sleep(self._pending_timeout_seconds)
         _LOGGER.warning(
             "%s: command not confirmed by spa within %ds, reverting state",
             self._attr_translation_key,
-            int(OPTIMISTIC_TIMEOUT_SECONDS),
+            int(self._pending_timeout_seconds),
         )
         self._pending_state = None
         self._pending_task = None
@@ -123,6 +131,7 @@ class SpaHeaterSwitch(_SpaTargetStateSwitch):
     _attr_has_entity_name = True
     _attr_translation_key = "heater"
     _attr_icon = "mdi:fire"
+    _pending_timeout_seconds = HEATER_CONFIRMATION_TIMEOUT_SECONDS
 
     def __init__(
         self,
@@ -148,6 +157,8 @@ class SpaHeaterSwitch(_SpaTargetStateSwitch):
     def is_on(self) -> bool | None:
         if self._pending_state is not None:
             return self._pending_state
+        if self.coordinator.pv_heating.active:
+            return False
         return self._get_coordinator_heater_state()
 
     def _broadcast_confirms_pending(self) -> bool:
@@ -156,10 +167,16 @@ class SpaHeaterSwitch(_SpaTargetStateSwitch):
     async def async_turn_on(self, **kwargs: Any) -> None:
         if self.is_on:
             return
+        self.coordinator.pv_heating.user_turn_on()
         self._submit_heater_intent(on=True)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         if self.is_on is False:
+            return
+        if self.coordinator.pv_heating.user_turn_off():
+            self._pending_state = None
+            self._cancel_pending_timeout()
+            self.async_write_ha_state()
             return
         self._submit_heater_intent(on=False)
 
@@ -181,6 +198,7 @@ class SpaHeaterSwitch(_SpaTargetStateSwitch):
             overrides={"heater_enabled": on},
             build_fn=_build_heater,
             on_failure=self._clear_pending_on_failure,
+            wait_for_confirmation=False,
         )
 
 

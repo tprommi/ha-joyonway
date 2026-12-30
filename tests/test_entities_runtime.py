@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 from homeassistant.components.climate import HVACAction, HVACMode
 from homeassistant.components.fan import FanEntityFeature
 from homeassistant.components.sensor import SensorDeviceClass
@@ -136,7 +137,15 @@ class DummyIntentQueue:
     def __init__(self, coordinator):
         self._coordinator = coordinator
 
-    def submit(self, group, overrides, build_fn, on_failure=None, verify_fn=None):
+    def submit(
+        self,
+        group,
+        overrides,
+        build_fn,
+        on_failure=None,
+        verify_fn=None,
+        wait_for_confirmation=True,
+    ):
         frame = build_fn(overrides, self._coordinator.data)
         if frame is not None:
             asyncio.ensure_future(self._coordinator.async_send_command(frame))
@@ -151,6 +160,13 @@ class DummyCoordinator:
         self.adapter = DummyAdapter()
         self.async_send_command = AsyncMock(return_value=True)
         self.intent_queue = DummyIntentQueue(self)
+        self.pv_heating = SimpleNamespace(
+            active=False,
+            user_setpoint=None,
+            user_turn_on=lambda: None,
+            user_turn_off=lambda: False,
+            set_user_setpoint=lambda value: None,
+        )
 
     @property
     def available(self) -> bool:
@@ -220,6 +236,30 @@ def test_binary_sensor_and_connectivity_sensor(entry: SimpleNamespace) -> None:
     assert binary.available is False
     assert connectivity.available is True
     assert connectivity.is_on is False
+
+    running = JoyonwayBinarySensor(
+        coordinator,
+        entry,
+        SpaEntityDescription(
+            platform="binary_sensor",
+            key="jets_active",
+            name="Jets active",
+            device_class="running",
+        ),
+    )
+    assert running.device_class == BinarySensorDeviceClass.RUNNING
+
+    coordinator.data["schedule_window_active"] = None
+    timer = JoyonwayBinarySensor(
+        coordinator,
+        entry,
+        SpaEntityDescription(
+            platform="binary_sensor",
+            key="schedule_window_active",
+            name="Schedule window active",
+        ),
+    )
+    assert timer.is_on is None
 
 
 @pytest.mark.asyncio
@@ -310,7 +350,7 @@ def test_climate_action_mapping(entry: SimpleNamespace) -> None:
 
     assert heating.hvac_action == HVACAction.HEATING
     assert circulation.hvac_action == HVACAction.PREHEATING
-    assert ozone.hvac_action == HVACAction.FAN
+    assert ozone.hvac_action == HVACAction.IDLE
     assert standby.hvac_action == HVACAction.IDLE
     assert heater_off.hvac_action == HVACAction.OFF
 
@@ -441,6 +481,13 @@ async def test_climate_hvac_mode_commands(entry: SimpleNamespace) -> None:
     sent = [call.args[0] for call in coordinator.async_send_command.await_args_list]
     assert CMD_HEATER_ON in sent
 
+    # Transitional broadcasts that still report the old state must not snap
+    # the thermostat back while the requested state is pending.
+    coordinator.data["heater_enabled"] = False
+    climate._handle_coordinator_update()
+    assert climate._pending_hvac_mode == HVACMode.HEAT
+    assert climate.hvac_mode == HVACMode.HEAT
+
     # 2. Simulate broadcast update confirming state
     coordinator.data["heater_enabled"] = True
     climate._handle_coordinator_update()
@@ -472,7 +519,7 @@ async def test_climate_hvac_mode_optimistic_and_timeout(
 
     import custom_components.joyonway.climate as climate_module
 
-    monkeypatch.setattr(climate_module, "OPTIMISTIC_TIMEOUT_SECONDS", 0.01)
+    monkeypatch.setattr(climate_module, "HEATER_CONFIRMATION_TIMEOUT_SECONDS", 0.01)
 
     await climate.async_set_hvac_mode(HVACMode.HEAT)
     assert climate._pending_hvac_mode == HVACMode.HEAT
@@ -590,7 +637,6 @@ async def test_climate_set_temperature_accepts_hvac_mode_without_temperature(
     assert climate._pending_temp is None
     assert climate._debounce_task is None
     climate._cancel_pending_hvac_timeout()
-
 
 @pytest.mark.asyncio
 async def test_climate_set_temperature_rejects_hvac_mode_in_auto_mode(

@@ -107,11 +107,38 @@
       },
       "unmapped_bytes_hash": {
         "name": "Hash der nicht gemappten Bytes"
+      },
+      "calculated_power": {
+        "name": "Berechnete Leistung"
       }
     },
     "binary_sensor": {
       "bridge_connectivity": {
         "name": "RS485-Bridge"
+      },
+      "pv_heating_active": {
+        "name": "PV-Heizen aktiv"
+      },
+      "ozone_active": {
+        "name": "Ozon aktiv"
+      },
+      "heater_active": {
+        "name": "Heizung aktiv"
+      },
+      "circulation_active": {
+        "name": "Zirkulation aktiv"
+      },
+      "schedule_window_active": {
+        "name": "Zeitfenster aktiv"
+      },
+      "blower_active": {
+        "name": "Luftsprudler aktiv"
+      },
+      "jets_active": {
+        "name": "Düsen aktiv"
+      },
+      "light_active": {
+        "name": "Licht aktiv"
       }
     },
     "fan": {
@@ -138,6 +165,12 @@
       "auto_sync_clock": {
         "name": "Uhr automatisch synchronisieren"
       },
+      "pv_heating_enabled": {
+        "name": "PV-Heizen"
+      },
+      "pv_heating_release": {
+        "name": "PV-Überschussfreigabe"
+      },
       "manual_ozone": {
         "name": "Ozon manuell"
       },
@@ -156,6 +189,19 @@
       "filter_slot2_enabled": {
         "name": "Filter-Slot 2"
       }
+    },
+    "number": {
+      "pv_heating_setpoint": {
+        "name": "PV-Heizen Solltemperatur"
+      },
+      "pv_heating_on_delay": { "name": "PV-Heizung Einschaltverzögerung" },
+      "pv_heating_off_delay": { "name": "PV-Heizung Ausschaltverzögerung" },
+      "power_pump_low": { "name": "Leistung Düsen niedrig / Zirkulation" },
+      "power_pump_high": { "name": "Leistung Düsen hoch" },
+      "power_heating": { "name": "Heizleistung" },
+      "power_ozone": { "name": "Ozonleistung" },
+      "power_light": { "name": "Lichtleistung" },
+      "power_blower": { "name": "Blower-Leistung" }
     },
     "time": {
       "heat_slot1_start": {

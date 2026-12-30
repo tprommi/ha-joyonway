@@ -32,7 +32,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from .const import OPTIMISTIC_TIMEOUT_SECONDS
+from .const import HEATER_CONFIRMATION_TIMEOUT_SECONDS, OPTIMISTIC_TIMEOUT_SECONDS
 from .coordinator import JoyonwayCoordinator, JoyonwayConfigEntry
 from .entity import JoyonwayCoordinatorEntity, device_info
 
@@ -156,11 +156,11 @@ class SpaClimate(JoyonwayCoordinatorEntity, ClimateEntity):
             self._pending_hvac_timeout_task = None
 
     async def _pending_hvac_timeout(self) -> None:
-        await asyncio.sleep(OPTIMISTIC_TIMEOUT_SECONDS)
+        await asyncio.sleep(HEATER_CONFIRMATION_TIMEOUT_SECONDS)
         _LOGGER.warning(
             "Thermostat: HVAC mode %s not confirmed by spa within %ds, reverting",
             self._pending_hvac_mode,
-            int(OPTIMISTIC_TIMEOUT_SECONDS),
+            int(HEATER_CONFIRMATION_TIMEOUT_SECONDS),
         )
         self._pending_hvac_mode = None
         self._pending_hvac_timeout_task = None
@@ -176,6 +176,13 @@ class SpaClimate(JoyonwayCoordinatorEntity, ClimateEntity):
         """Return the target (setpoint) temperature."""
         if self._pending_temp is not None:
             return float(self._pending_temp)
+        pv = self.coordinator.pv_heating
+        if pv.active and pv.user_enabled is False and self.coordinator.data is not None:
+            current_temperature = self.coordinator.data.get("current_temperature")
+            if current_temperature is not None:
+                return float(current_temperature)
+        if (pv.active or pv.restoring_user_target) and pv.user_setpoint is not None:
+            return float(pv.user_setpoint)
         if self.coordinator.data is None:
             return None
         return self.coordinator.data.get("setpoint")
@@ -209,6 +216,12 @@ class SpaClimate(JoyonwayCoordinatorEntity, ClimateEntity):
         """Return current HVAC mode based on heater enabled state."""
         if self._pending_hvac_mode is not None:
             return self._pending_hvac_mode
+        pv_heating = self.coordinator.pv_heating
+        if pv_heating.active:
+            return HVACMode.OFF
+        user_enabled = getattr(pv_heating, "user_enabled", None)
+        if user_enabled is not None:
+            return HVACMode.HEAT if user_enabled else HVACMode.OFF
         state = self._get_coordinator_heater_state()
         if state is True:
             return HVACMode.HEAT
@@ -224,8 +237,7 @@ class SpaClimate(JoyonwayCoordinatorEntity, ClimateEntity):
           - HVACMode.OFF → OFF
           - heating → HEATING (actively heating water)
           - circulation → PREHEATING (jet running pre/post-heat)
-          - ozone → FAN
-          - standby / other → IDLE
+          - ozone / standby / other → IDLE
         """
         if self.coordinator.data is None:
             return None
@@ -238,8 +250,6 @@ class SpaClimate(JoyonwayCoordinatorEntity, ClimateEntity):
             return HVACAction.HEATING
         if status == "circulation":
             return HVACAction.PREHEATING
-        if status == "ozone":
-            return HVACAction.FAN
         return HVACAction.IDLE
 
     @property
@@ -263,8 +273,19 @@ class SpaClimate(JoyonwayCoordinatorEntity, ClimateEntity):
             raise ManualHeatingDisabled()
 
         if hvac_mode == HVACMode.HEAT:
+            self.coordinator.pv_heating.user_turn_on()
             self._submit_heater_intent(on=True)
         elif hvac_mode == HVACMode.OFF:
+            if self.coordinator.pv_heating.active:
+                self._pending_hvac_mode = None
+                self._cancel_pending_hvac_timeout()
+                self.async_write_ha_state()
+                return
+            if self.coordinator.pv_heating.user_turn_off():
+                self._pending_hvac_mode = None
+                self._cancel_pending_hvac_timeout()
+                self.async_write_ha_state()
+                return
             self._submit_heater_intent(on=False)
 
     def _submit_heater_intent(self, on: bool) -> None:
@@ -297,6 +318,7 @@ class SpaClimate(JoyonwayCoordinatorEntity, ClimateEntity):
             overrides={"heater_enabled": on},
             build_fn=_build_heater,
             on_failure=_on_failure,
+            wait_for_confirmation=False,
         )
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
@@ -322,6 +344,12 @@ class SpaClimate(JoyonwayCoordinatorEntity, ClimateEntity):
             self.coordinator.adapter.temp_min_c,
             min(self.coordinator.adapter.temp_max_c, target_c),
         )
+        if self.coordinator.pv_heating.active:
+            await self._async_cancel_debounce_task()
+            self._pending_temp = None
+            self._cancel_pending_timeout()
+            self.coordinator.pv_heating.set_user_setpoint(target_c)
+            return
         self._pending_temp = target_c
         self.async_write_ha_state()
 
@@ -342,6 +370,12 @@ class SpaClimate(JoyonwayCoordinatorEntity, ClimateEntity):
                 return
 
             coordinator: JoyonwayCoordinator = self.coordinator
+            coordinator.pv_heating.set_user_setpoint(scheduled_target)
+            if coordinator.pv_heating.active:
+                self._pending_temp = None
+                self._cancel_pending_timeout()
+                self.async_write_ha_state()
+                return
 
             def _build_temp(overrides: dict, data: dict | None) -> bytes | None:
                 target_c = overrides["setpoint"]

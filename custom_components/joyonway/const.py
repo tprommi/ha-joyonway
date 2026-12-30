@@ -12,6 +12,12 @@ CONF_MODEL: str = "model"
 # Options keys
 OPT_OZONE_MODE: str = "ozone_mode"
 OPT_AUTO_SYNC_CLOCK: str = "auto_sync_clock"
+OPT_POWER_PUMP_LOW: str = "power_pump_low"
+OPT_POWER_PUMP_HIGH: str = "power_pump_high"
+OPT_POWER_HEATING: str = "power_heating"
+OPT_POWER_OZONE: str = "power_ozone"
+OPT_POWER_LIGHT: str = "power_light"
+OPT_POWER_BLOWER: str = "power_blower"
 
 # Option values
 OZONE_MODE_AUTO: str = "auto"
@@ -41,6 +47,7 @@ SCAN_INTERVAL: int = 60
 AVAILABILITY_GRACE_SECONDS: float = 10.0
 RX_STALE_SECONDS: float = 15.0
 OPTIMISTIC_TIMEOUT_SECONDS: float = 10.0
+HEATER_CONFIRMATION_TIMEOUT_SECONDS: float = 10.0
 
 # Auto clock sync
 CLOCK_SYNC_DRIFT_THRESHOLD: int = 30  # seconds
@@ -49,6 +56,7 @@ CLOCK_SYNC_COOLDOWN: int = 3600  # seconds between auto syncs
 # Loaded platforms
 PLATFORMS: list[Platform] = [
     Platform.SENSOR,
+    Platform.NUMBER,
     Platform.BINARY_SENSOR,
     Platform.SWITCH,
     Platform.FAN,

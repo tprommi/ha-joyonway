@@ -108,12 +108,33 @@ The integration exposes entities grouped under the standard Home Assistant devic
 
 | Entity | Platform | Description |
 |---|---|---|
-| **Thermostat** | Climate | Target setpoint control (10°C to 40°C) and heater armed state control via HVAC modes (`HEAT`/`OFF`) |
+| **Thermostat** | Climate | User setpoint and requested mode (`HEAT`/`OFF`) |
 | **Jets** | Fan | Jets / pump speed control |
 | **Heating** | Switch | Heating manual ON/OFF (available when **Manual heating** is ON) |
 | **Ozone** | Switch | Ozone ON/OFF (available when **Manual ozone** is ON) |
 | **Light** | Light | Light ON/OFF control with preset effects and color picker (if supported by model) |
 | **Blower** | Switch | Air blower / air bubbler ON/OFF (optional hardware) |
+
+### PV heating
+
+PV heating uses a separate target temperature and only takes over when the user thermostat is **Off**, PV heating is enabled, an external process has turned on **PV surplus release**, the bridge is connected, and manual heating is allowed by the controller. The external process decides whether surplus is sufficient; this integration does not measure PV power.
+
+| Entity | Platform | Purpose |
+|---|---|---|
+| **PV heating** | Switch | Master enable for the feature |
+| **PV surplus release** | Switch | Permission controlled by an external automation or process |
+| **PV heating target temperature** | Number | Independent PV target, within the controller's supported range |
+| **PV heating on delay** | Number | Delay before accepting PV surplus release, default 60 seconds |
+| **PV heating off delay** | Number | Delay before revoking PV surplus release, default 60 seconds |
+| **PV heating active** | Binary sensor | PV control currently owns the heater; it does not mean the heating element is firing |
+
+The PV surplus release switch shows the requested state immediately. The integration applies it after the configured on or off delay; reversing the switch during that time cancels the pending change. Both delays accept 0–600 seconds and default to 60 seconds. External surplus automations should switch the release as soon as their threshold changes, without an additional `for:` delay. A pending change is discarded when the integration unloads or Home Assistant restarts.
+
+On takeover, the integration remembers the user's target, then sends the PV target and enables the heater through the normal intent queue. The user thermostat continues to show **Off** and retains its own target. Turning the user thermostat **On** takes priority and restores its target. Changing the target on the spa display during PV control also hands control to the user thermostat and keeps the new target. An external heater-on transition that does not confirm a PV command activates the user thermostat. Switching the heater off on the spa display lets PV take over again if surplus release is still active. Revoking release or disabling PV heating turns the heater off and restores the user target.
+
+The release switch always starts **Off** after a Home Assistant restart. The saved user thermostat state remains authoritative at startup: if it was **Off** and the first valid spa broadcast reports the heater enabled, the integration sends a heater-off command. It does not infer a user request from an already-on heater at startup. Display actions are detected from subsequent state changes while the integration is running. The integration also remembers PV ownership until a heater-off broadcast confirms shutdown.
+
+If PV heating is explicitly switched off after such a restart, the integration also sends a heater-off command when the user thermostat is off and the spa still reports its heater as enabled. It does not override a user thermostat that is on.
 
 ### Sensors
 
@@ -121,8 +142,10 @@ The integration exposes entities grouped under the standard Home Assistant devic
 |---|---|
 | **Current temperature** | Current water temp in °C |
 | **Setpoint temperature** | Current target temperature in °C |
+| **Heating element active** (Binary Sensor) | Controller feedback that the heating element relay is active |
 | **Status** | Current operational status (`off`, `standby`, `circulation`, `heating`, `ozone`) with dynamic icons |
 | **Jets** | Current jets speed state (`off`, `low`, `high`) |
+| **Calculated power** | Estimated active power in watts, calculated from the active spa components |
 
 ### Configuration
 
@@ -137,6 +160,14 @@ These entities allow managing the schedules and operating modes of the spa:
 | **Filter slot 1/2** | Switch | Enable/disable filtration schedule slots |
 | **Heat slot 1/2 begin/end** | Time | Heating schedule start and end times (HH:MM) |
 | **Filter slot 1/2 begin/end** | Time | Filtration schedule start and end times (HH:MM) |
+| **Pump low / circulation power** | Number | Estimated watts while jets are low or circulation is active (default: 370 W) |
+| **Pump high power** | Number | Estimated watts while jets are high (default: 2100 W) |
+| **Heating power** | Number | Estimated watts while heating is active (default: 2780 W) |
+| **Ozone power** | Number | Estimated watts while ozone is active (default: 20 W) |
+| **Light power** | Number | Estimated watts while the light is active (default: 5 W) |
+| **Blower power** | Number | Estimated watts while the blower is active (default: 400 W) |
+
+The calculated power is an estimate based on these configurable component values, not a measured electrical reading. The defaults match the former Home Assistant template calculation.
 
 ### Diagnostics
 
