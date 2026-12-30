@@ -89,7 +89,7 @@
       "light_cycle_byte_raw": { "name": "Light/cycle byte (raw)" },
       "frame_length": { "name": "Frame length" },
       "unmapped_bytes_hash": { "name": "Unmapped bytes hash" },
-      "calculated_power": { "name": "Calculated power" }
+      "calculated_power": { "name": "Power estimate" }
     },
     "binary_sensor": {
       "bridge_connectivity": { "name": "RS485 bridge" },
@@ -102,13 +102,13 @@
       "light_active": { "name": "Light active" }
     },
     "number": {
-      "power_pump_low": { "name": "Pump low / stage 1 power" },
-      "power_pump_high": { "name": "Pump high / stage 2 power" },
-      "power_circulation": { "name": "Circulation pump power" },
-      "power_heating": { "name": "Heating power" },
-      "power_ozone": { "name": "Ozone power" },
-      "power_light": { "name": "Light power" },
-      "power_blower": { "name": "Blower power" }
+      "power_pump_low": { "name": "Power — pump low / stage 1" },
+      "power_pump_high": { "name": "Power — pump high / stage 2" },
+      "power_circulation": { "name": "Power — circulation pump" },
+      "power_heating": { "name": "Power — heating" },
+      "power_ozone": { "name": "Power — ozone" },
+      "power_light": { "name": "Power — light" },
+      "power_blower": { "name": "Power — blower" }
     },
     "fan": {
       "jets": { "name": "Jets" },

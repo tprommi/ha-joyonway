@@ -109,7 +109,7 @@
         "name": "Hash der nicht gemappten Bytes"
       },
       "calculated_power": {
-        "name": "Berechnete Leistung"
+        "name": "Leistung — berechnet"
       }
     },
     "binary_sensor": {
@@ -182,13 +182,13 @@
       }
     },
     "number": {
-      "power_pump_low": { "name": "Pumpenleistung niedrig / Stufe 1" },
-      "power_pump_high": { "name": "Pumpenleistung hoch / Stufe 2" },
-      "power_circulation": { "name": "Leistung Zirkulationspumpe" },
-      "power_heating": { "name": "Heizleistung" },
-      "power_ozone": { "name": "Ozonleistung" },
-      "power_light": { "name": "Lichtleistung" },
-      "power_blower": { "name": "Blower-Leistung" }
+      "power_pump_low": { "name": "Leistung — Pumpe niedrig / Stufe 1" },
+      "power_pump_high": { "name": "Leistung — Pumpe hoch / Stufe 2" },
+      "power_circulation": { "name": "Leistung — Zirkulationspumpe" },
+      "power_heating": { "name": "Leistung — Heizung" },
+      "power_ozone": { "name": "Leistung — Ozon" },
+      "power_light": { "name": "Leistung — Licht" },
+      "power_blower": { "name": "Leistung — Blower" }
     },
     "time": {
       "heat_slot1_start": {

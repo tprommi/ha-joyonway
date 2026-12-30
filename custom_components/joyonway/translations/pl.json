@@ -89,7 +89,7 @@
       "light_cycle_byte_raw": { "name": "Bajt światła/cyklu (surowy)" },
       "frame_length": { "name": "Długość ramki" },
       "unmapped_bytes_hash": { "name": "Hash niezmapowanych bajtów" },
-      "calculated_power": { "name": "Obliczona moc" }
+      "calculated_power": { "name": "Moc — szacowana" }
     },
     "binary_sensor": {
       "bridge_connectivity": { "name": "Mostek RS485" }
@@ -112,13 +112,13 @@
       "filter_slot2_enabled": { "name": "Przedział filtrowania 2" }
     },
     "number": {
-      "power_pump_low": { "name": "Moc pompy niska / bieg 1" },
-      "power_pump_high": { "name": "Moc pompy wysoka / bieg 2" },
-      "power_circulation": { "name": "Moc pompy cyrkulacyjnej" },
-      "power_heating": { "name": "Moc grzania" },
-      "power_ozone": { "name": "Moc ozonowania" },
-      "power_light": { "name": "Moc oświetlenia" },
-      "power_blower": { "name": "Moc dmuchawy" }
+      "power_pump_low": { "name": "Moc — pompa niska / bieg 1" },
+      "power_pump_high": { "name": "Moc — pompa wysoka / bieg 2" },
+      "power_circulation": { "name": "Moc — pompa cyrkulacyjna" },
+      "power_heating": { "name": "Moc — grzanie" },
+      "power_ozone": { "name": "Moc — ozonowanie" },
+      "power_light": { "name": "Moc — oświetlenie" },
+      "power_blower": { "name": "Moc — dmuchawa" }
     },
     "time": {
       "heat_slot1_start": { "name": "Początek przedziału ogrzewania 1" },
