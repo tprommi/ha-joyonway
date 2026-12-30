@@ -9,46 +9,468 @@ from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
 )
-from homeassis}»Ókh‘éì¶»§q«^u˜Z[\™JÙ[ŠHOˆ›Û™N‚ˆˆˆ”™]›ÚÙH\›Z\ÜÚ[ÛˆY\ˆH˜Z[YÛÛ[X[™[™™\ÝÜ™H\Ù\ˆÙ][™ÜËˆˆˆ‚ˆYˆ›ÝÙ[‹˜XÝ]™N‚ˆ™]\›‚ˆÙ[‹œ™[X\ÙYH˜[ÙBˆÙ[‹œ™[X\ÙWÜ™\]Y\ÝYH˜[ÙBˆÙ[‹˜XÝ]™HH˜[ÙBˆÙ[‹—ÜÝX›Z]ÚX]\Š˜[ÙJBˆÙ[‹—Ü™\ÝÜ™WÝ\Ù\—ÜÙ]Ú[
+from homeassistant.components.number import NumberDeviceClass, NumberEntity
+from homeassistant.components.switch import SwitchEntity
+from homeassistant.const import UnitOfTemperature, UnitOfTime
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.entity import EntityCategory
 
-BˆÙ[‹—Û›ÝYžJ
-B‚ˆYˆÜÝX›Z]ÜÙ]Ú[
-Ù[‹\™Ù]ˆ[
-‹Žˆ›ÛÛ
-HOˆ›Û™N‚ˆÛÛÜ™[˜]ÜˆHÙ[‹˜ÛÛÜ™[˜]Ü‚‚ˆYˆZ[
-Ý™\œšY\ÎˆXÝ]NˆXÝ›Û™JHOˆž]\È›Û™N‚ˆYˆÙ[‹˜XÝ]™HOHˆÜˆ›ÝÛÛÜ™[˜]Ü‹š\×ØÛÛ›™XÝY‚ˆ™]\›ˆ›Û™BˆYˆ]H\È›Ý›Û™H[™]K™Ù]
-œÙ]Ú[ŠHOHÝ™\œšY\ÖÈœÙ]Ú[—N‚ˆ™]\›ˆ›Û™Bˆ™]\›ˆÛÛÜ™[˜]Ü‹˜Y\\‹˜Z[Ý[\ØÛÛ[X[™
-Ý™\œšY\ÖÈœÙ]Ú[—JB‚ˆÛÛÜ™[˜]Ü‹š[[Ü]Y]YKœÝX›Z]
-ˆÜ›Ý\HœÙ]Ú[‹ˆÝ™\œšY\Ï^ÈœÙ]Ú[Žˆ\™Ù]KˆZ[Ù›XZ[ˆÛ—Ù˜Z[\™O\Ù[‹—ÛÛ—Ü—Ù˜Z[\™HYˆˆ[ÙH›Û™Kˆ
-B‚ˆYˆÜÝX›Z]ÚX]\ŠÙ[‹ÛŽˆ›ÛÛ
-HOˆ›Û™N‚ˆÛÛÜ™[˜]ÜˆHÙ[‹˜ÛÛÜ™[˜]Ü‚‚ˆYˆZ[
-Ý™\œšY\ÎˆXÝ]NˆXÝ›Û™JHOˆž]\È›Û™N‚ˆYˆÙ[‹˜XÝ]™HOHÛˆÜˆ›ÝÛÛÜ™[˜]Ü‹š\×ØÛÛ›™XÝY‚ˆ™]\›ˆ›Û™BˆYˆÛˆ[™›ÝÙ[‹—ØØ[—ÝZÙWÛÝ™\Š
-N‚ˆ™]\›ˆ›Û™BˆYˆÛÛÜ™[˜]Ü‹˜Y\\‹š\×ÚX]\—Ù[˜X›Y
-]JHOHÛŽ‚ˆ™]\›ˆ›Û™Bˆ™]\›ˆÛÛÜ™[˜]Ü‹˜Y\\‹˜Z[ÚX]\—ØÛÛ[X[™
-Û[ÛŠB‚ˆÛÛÜ™[˜]Ü‹š[[Ü]Y]YKœÝX›Z]
-ˆÜ›Ý\HšX]\ˆ‹ˆÝ™\œšY\Ï^ÈšX]\—Ù[˜X›YŽˆÛŸKˆZ[Ù›XZ[ˆÛ—Ù˜Z[\™O\Ù[‹—ÛÛ—Ü—Ù˜Z[\™HYˆÛˆ[ÙH›Û™Kˆ
-B‚‚˜Û\ÜÈ’X][™Ñ[˜X›YÝÚ]Ú
-›Þ[ÛØ^PÛÛÜ™[˜]Ü‘[]KÝÚ]Ú[]JN‚ˆˆˆ“X\Ý\ˆ[˜X›H›ÜˆˆX][™Ëˆˆˆ‚‚ˆØ]—Ú\×Ù[]WÛ˜[YHHYBˆØ]—Ý˜[œÛ][Û—ÚÙ^HHœ—ÚX][™×Ù[˜X›Y‚ˆØ]—ÚXÛÛˆH›YNœÛÛ\‹\ÝÙ\ˆ‚‚ˆYˆ×Ú[š]×ÊˆÙ[‹ÛÛÜ™[˜]ÜŽˆ›Þ[ÛØ^PÛÛÜ™[˜]Ü‹[žNˆ›Þ[ÛØ^PÛÛ™šYÑ[žBˆ
-HOˆ›Û™N‚ˆÝ\\Š
-K—×Ú[š]×ÊÛÛÜ™[˜]ÜŠBˆÙ[‹—Ø]—Ý[š\]YWÚYHˆžÙ[žK™[žWÚYWÜ—ÚX][™×Ù[˜X›Y‚ˆÙ[‹—Ø]—Ù]šXÙWÚ[™›ÈH]šXÙWÚ[™›Ê[žJB‚ˆ›Ü\BˆYˆ\×ÛÛŠÙ[ŠHOˆ›ÛÛ‚ˆ™]\›ˆÙ[‹˜ÛÛÜ™[˜]Ü‹œ—ÚX][™Ë™[˜X›Y‚ˆ\Þ[˜ÈYˆ\Þ[˜×Ý\›—ÛÛŠÙ[‹
-ŠšÝØ\™ÜÎˆ[žJHOˆ›Û™N‚ˆÙ[‹˜ÛÛÜ™[˜]Ü‹œ—ÚX][™ËœÙ]Ù[˜X›Y
-YJB‚ˆ\Þ[˜ÈYˆ\Þ[˜×Ý\›—ÛÙ™ŠÙ[‹
-ŠšÝØ\™ÜÎˆ[žJHOˆ›Û™N‚ˆÙ[‹˜ÛÛÜ™[˜]Ü‹œ—ÚX][™ËœÙ]Ù[˜X›Y
-˜[ÙJB‚‚˜Û\ÜÈ’X][™Ô™[X\ÙTÝÚ]Ú
-›Þ[ÛØ^PÛÛÜ™[˜]Ü‘[]KÝÚ]Ú[]JN‚ˆˆˆ‘^\›˜[›ØÙ\ÜÈÜ˜[ÈÜˆ™]›ÚÙ\ÈˆÝ\œ\È\›Z\ÜÚ[Û‹ˆˆˆ‚‚ˆØ]—Ú\×Ù[]WÛ˜[YHHYBˆØ]—Ù[]WØØ]YÛÜžHH[]PØ]YÛÜžKÓÓ‘’QÂˆØ]—Ý˜[œÛ][Û—ÚÙ^HHœ—ÚX][™×Ü™[X\ÙH‚ˆØ]—ÚXÛÛˆH›YN˜[œÛZ\ÜÚ[Û‹]ÝÙ\ˆ‚‚ˆYˆ×Ú[š]×ÊˆÙ[‹ÛÛÜ™[˜]ÜŽˆ›Þ[ÛØ^PÛÛÜ™[˜]Ü‹[žNˆ›Þ[ÛØ^PÛÛ™šYÑ[žBˆ
-HOˆ›Û™N‚ˆÝ\\Š
-K—×Ú[š]×ÊÛÛÜ™[˜]ÜŠBˆÙ[‹—Ø]—Ý[š\]YWÚYHˆžÙ[žK™[žWÚYWÜ—ÚX][™×Ü™[X\ÙH‚ˆÙ[‹—Ø]—Ù]šXÙWÚ[™›ÈH]šXÙWÚ[™›Ê[žJB‚ˆ›Ü\BˆYˆ\×ÛÛŠÙ[ŠHOˆ›ÛÛ‚ˆ™]\›ˆÙ[‹˜ÛÛÜ™[˜]Ü‹œ—ÚX][™Ëœ™[X\ÙWÜ™\]Y\ÝY‚ˆ\Þ[˜ÈYˆ\Þ[˜×Ý\›—ÛÛŠÙ[‹
-ŠšÝØ\™ÜÎˆ[žJHOˆ›Û™N‚ˆÙ[‹˜ÛÛÜ™[˜]Ü‹œ—ÚX][™Ëœ™\]Y\ÝÜ™[X\ÙJYJB‚ˆ\Þ[˜ÈYˆ\Þ[˜×Ý\›—ÛÙ™ŠÙ[‹
-ŠšÝØ\™ÜÎˆ[žJHOˆ›Û™N‚ˆÙ[‹˜ÛÛÜ™[˜]Ü‹œ—ÚX][™Ëœ™\]Y\ÝÜ™[X\ÙJ˜[ÙJB‚‚˜Û\ÜÈ’X][™ÐXÝ]™TÙ[œÛÜŠ›Þ[ÛØ^PÛÛÜ™[˜]Ü‘[]Kš[˜\žTÙ[œÛÜ‘[]JN‚ˆˆˆ”ÚÝÈÚ]\ˆˆÛÛ›ÛÝ\œ™[HÝÛœÈHÜHX]\‹ˆˆˆ‚‚ˆØ]—Ú\×Ù[]WÛ˜[YHHYBˆØ]—Ý˜[œÛ][Û—ÚÙ^HHœ—ÚX][™×ØXÝ]™H‚ˆØ]—ÚXÛÛˆH›YNœÛÛ\‹\ÝÙ\‹]˜\šX[‚ˆØ]—Ù]šXÙWØÛ\ÜÈHš[˜\žTÙ[œÛÜ‘]šXÙPÛ\ÜË”•S“’S‘Â‚ˆYˆ×Ú[š]×ÊˆÙ[‹ÛÛÜ™[˜]ÜŽˆ›Þ[ÛØ^PÛÛÜ™[˜]Ü‹[žNˆ›Þ[ÛØ^PÛÛ™šYÑ[žBˆ
-HOˆ›Û™N‚ˆÝ\\Š
-K—×Ú[š]×ÊÛÛÜ™[˜]ÜŠBˆÙ[‹—Ø]—Ý[š\]YWÚYHˆžÙ[žK™[žWÚYWÜ—ÚX][™×ØXÝ]™H‚ˆÙ[‹—Ø]—Ù]šXÙWÚ[™›ÈH]šXÙWÚ[™›Ê[žJB‚ˆ›Ü\BˆYˆ\×ÛÛŠÙ[ŠHOˆ›ÛÛ‚ˆ™]\›ˆÙ[‹˜ÛÛÜ™[˜]Ü‹œ—ÚX][™Ë˜XÝ]™B‚‚˜Û\ÜÈ’X][™ÔÙ]Ú[
-›Þ[ÛØ^PÛÛÜ™[˜]Ü‘[]K[X™\‘[]JN‚ˆˆˆ’[™\[™[ˆ\™Ù][\\˜]\™Kˆˆˆ‚‚ˆØ]—Ú\×Ù[]WÛ˜[YHHYBˆØ]—Ù[]WØØ]YÛÜžHH[]PØ]YÛÜžKÓÓ‘’QÂˆØ]—Ý˜[œÛ][Û—ÚÙ^HHœ—ÚX][™×ÜÙ]Ú[‚ˆØ]—ÚXÛÛˆH›YN\›[ÛY]\‹XÚ]œ›Û‹]\‚ˆØ]—Ù]šXÙWØÛ\ÜÈH[X™\‘]šXÙPÛ\ÜË•STTUT‘BˆØ]—Û˜]]™WÝ[š]ÛÙ—ÛYX\Ý\™[Y[H[š]Ù•[\\˜]\™KÑSÒUTÂˆØ]—Û˜]]™WÜÝ\HB‚ˆYˆ×Ú[š]×ÊˆÙ[‹ÛÛÜ™[˜]ÜŽˆ›Þ[ÛØ^PÛÛÜ™[˜]Ü‹[žNˆ›Þ[ÛØ^PÛÛ™šYÑ[žBˆ
-HOˆ›Û™N‚ˆÝ\\Š
-K—×Ú[š]×ÊÛÛÜ™[˜]ÜŠBˆÙ[‹—Ø]—Ý[š\]YWÚYHˆžÙ[žK™[žWÚYWÜ—ÚX][™×ÜÙ]Ú[‚ˆÙ[‹—Ø]—Ù]šXÙWÚ[™›ÈH]šXÙWÚ[™›Ê[žJBˆÙ[‹—Ø]—Û˜]]™WÛZ[—Ý˜[YHHÛÛÜ™[˜]Ü‹˜Y\\‹[\ÛZ[—ØÂˆÙ[‹—Ø]—Û˜]]™WÛX^Ý˜[YHHÛÛÜ™[˜]Ü‹˜Y\\‹[\ÛX^ØÂ‚ˆ›Ü\BˆYˆ˜]]™WÝ˜[YJÙ[ŠHOˆ›Ø]›Û™N‚ˆ˜[YHHÙ[‹˜ÛÛÜ™[˜]Ü‹œ—ÚX][™ËœÙ]Ú[ˆYˆ˜[YH\È›Ý›Û™N‚ˆ™]\›ˆ˜[YBˆ]HHÙ[‹˜ÛÛÜ™[˜]Ü‹™]Bˆ™]\›ˆ]K™Ù]
-œÙ]Ú[ŠHYˆ]H[ÙH›Û™B‚ˆ\Þ[˜ÈYˆ\Þ[˜×ÜÙ]Û˜]]™WÝ˜[YJÙ[‹˜[YNˆ›Ø]
-HOˆ›Û™N‚ˆÙ[‹˜ÛÛÜ™[˜]Ü‹œ—ÚX][™ËœÙ]ÜÙ]Ú[
-˜[YJB‚‚˜Û\ÜÈ’X][™Ñ[^J›Þ[ÛØ^PÛÛÜ™[˜]Ü‘[]K[X™\‘[]JN‚ˆˆˆÛÛ™šYÝ\˜X›H[^H™Y›Ü™HXØÙ\[™ÈÜˆ™]›ÚÚ[™Èˆ™[X\ÙKˆˆˆ‚‚ˆØ]—Ú\×Ù[]WÛ˜[YHHYBˆØ]—Ù[]WØØ]YÛÜžHH[]PØ]YÛÜžKÓÓ‘’QÂˆØ]—Ù]šXÙWØÛ\ÜÈH[X™\‘]šXÙPÛ\ÜË‘TUSÓ‚ˆØ]—Û˜]]™WÝ[š]ÛÙ—ÛYX\Ý\™[Y[H[š]Ù•[YK”ÑPÓÓ‘ÂˆØ]—Û˜]]™WÛZ[—Ý˜[YHHˆØ]—Û˜]]™WÛX^Ý˜[YHHŒˆØ]—Û˜]]™WÜÝ\HLˆØ]—ÚXÛÛˆH›YN[Y\‹[Ý][™H‚‚ˆYˆ×Ú[š]×ÊˆÙ[‹ÛÛÜ™[˜]ÜŽˆ›Þ[ÛØ^PÛÛÜ™[˜]Ü‹[žNˆ›Þ[ÛØ^PÛÛ™šYÑ[žK
-‹ÛŽˆ›ÛÛˆ
-HOˆ›Û™N‚ˆÝ\\Š
-K—×Ú[š]×ÊÛÛÜ™[˜]ÜŠBˆÙ[‹—ÛÛˆHÛ‚ˆÙ^HHœ—ÚX][™×ÛÛ—Ù[^HˆYˆÛˆ[ÙHœ—ÚX][™×ÛÙ™—Ù[^H‚ˆÙ[‹—Ø]—Ý[š\]YWÚYHˆžÙ[žK™[žWÚYWÞÚÙ^_H‚ˆÙ[‹—Ø]—Ý˜[œÛ][Û—ÚÙ^HHÙ^BˆÙ[‹—Ø]—Ù]šXÙWÚ[™›ÈH]šXÙWÚ[™›Ê[žJB‚ˆ›Ü\BˆYˆ˜]]™WÝ˜[YJÙ[ŠHOˆ›Ø]‚ˆˆHÙ[‹˜ÛÛÜ™[˜]Ü‹œ—ÚX][™Âˆ™]\›ˆ‹›Û—Ù[^HYˆÙ[‹—ÛÛˆ[ÙH‹›Ù™—Ù[^B‚ˆ\Þ[˜ÈYˆ\Þ[˜×ÜÙ]Û˜]]™WÝ˜[YJÙ[‹˜[YNˆ›Ø]
-HOˆ›Û™N‚ˆÙ[‹˜ÛÛÜ™[˜]Ü‹œ—ÚX][™ËœÙ]Ù[^JÛ\Ù[‹—ÛÛ‹˜[YO]˜[YJB
+from .entity import JoyonwayCoordinatorEntity, device_info
+
+if TYPE_CHECKING:
+    from .coordinator import JoyonwayConfigEntry, JoyonwayCoordinator
+
+
+OPT_PV_ENABLED = "pv_heating_enabled"
+OPT_PV_SETPOINT = "pv_heating_setpoint"
+OPT_PV_USER_SETPOINT = "pv_user_setpoint"
+OPT_PV_USER_ENABLED = "pv_user_heater_enabled"
+OPT_PV_OWNER = "pv_heating_owned"
+OPT_PV_ON_DELAY = "pv_heating_on_delay"
+OPT_PV_OFF_DELAY = "pv_heating_off_delay"
+DEFAULT_PV_DELAY = 60
+
+
+class PVHeatingController:
+    """Arbitrate heater and setpoint writes between the user and PV control."""
+
+    def __init__(self, coordinator: JoyonwayCoordinator) -> None:
+        self.coordinator = coordinator
+        options = coordinator.entry.options
+        self.enabled = bool(options.get(OPT_PV_ENABLED, False))
+        self.released = False
+        self.release_requested = False
+        self._release_timer: asyncio.TimerHandle | None = None
+        self.on_delay = int(options.get(OPT_PV_ON_DELAY, DEFAULT_PV_DELAY))
+        self.off_delay = int(options.get(OPT_PV_OFF_DELAY, DEFAULT_PV_DELAY))
+        self.active = False
+        self.restoring_user_target = False
+        self.setpoint = options.get(OPT_PV_SETPOINT)
+        self.user_setpoint = options.get(OPT_PV_USER_SETPOINT)
+        self.user_enabled = options.get(OPT_PV_USER_ENABLED)
+        self._pv_owned_before_restart = options.get(OPT_PV_OWNER)
+        self._startup_heater_check_pending = True
+        self._last_heater_enabled: bool | None = None
+        self._last_setpoint: int | None = None
+        self._pv_heater_on_expected = False
+
+    def _notify(self) -> None:
+        self.coordinator.async_update_listeners()
+
+    def shutdown(self) -> None:
+        """Discard a pending release change when the entry unloads."""
+        if self._release_timer is not None:
+            self._release_timer.cancel()
+            self._release_timer = None
+
+    def _save(self, **changes: Any) -> None:
+        options = {**self.coordinator.entry.options, **changes}
+        self.coordinator.hass.config_entries.async_update_entry(
+            self.coordinator.entry, options=options
+        )
+
+    def _heater_mode_allows_control(self) -> bool:
+        mode = self.coordinator.heater_mode
+        return mode is None or mode == "manual"
+
+    def _can_take_over(self) -> bool:
+        data = self.coordinator.data
+        if not self.enabled or not self.released or not self.coordinator.is_connected:
+            return False
+        if data is None or not self._heater_mode_allows_control():
+            return False
+        if (
+            not self.active
+            and self.coordinator.adapter.is_heater_enabled(data) is not False
+        ):
+            return False
+        if self.user_enabled is None:
+            self.user_enabled = self.coordinator.adapter.is_heater_enabled(data)
+        return self.user_enabled is False
+
+    def set_enabled(self, enabled: bool) -> None:
+        was_enabled = self.enabled
+        was_active = self.active
+        self.enabled = enabled
+        self._save(**{OPT_PV_ENABLED: enabled})
+        self._reconcile()
+        if (
+            was_enabled
+            and not enabled
+            and not was_active
+            and self.user_enabled is False
+            and self.coordinator.adapter.is_heater_enabled(self.coordinator.data)
+            is True
+        ):
+            # After a restart PV ownership is lost, but the spa may still be armed.
+            self._submit_heater(False)
+        self._notify()
+
+    def request_release(self, released: bool) -> None:
+        if released == self.release_requested:
+            return
+        self.release_requested = released
+        if self._release_timer is not None:
+            self._release_timer.cancel()
+            self._release_timer = None
+        delay = self.on_delay if released else self.off_delay
+        if delay:
+            self._release_timer = asyncio.get_running_loop().call_later(
+                delay, self.set_release, released
+            )
+        else:
+            self.set_release(released)
+        self._notify()
+
+    def set_release(self, released: bool) -> None:
+        self._release_timer = None
+        self.released = released
+        self._reconcile()
+        self._notify()
+
+    def set_delay(self, *, on: bool, value: float) -> None:
+        seconds = round(value)
+        if not 0 <= seconds <= 600:
+            raise HomeAssistantError("PV heating delay must be between 0 and 600 seconds")
+        if on:
+            self.on_delay = seconds
+            self._save(**{OPT_PV_ON_DELAY: seconds})
+        else:
+            self.off_delay = seconds
+            self._save(**{OPT_PV_OFF_DELAY: seconds})
+        self._notify()
+
+    def set_setpoint(self, value: float) -> None:
+        target = round(value)
+        adapter = self.coordinator.adapter
+        if not adapter.temp_min_c <= target <= adapter.temp_max_c:
+            raise HomeAssistantError("PV heating setpoint is outside the spa range")
+        self.setpoint = target
+        self._save(**{OPT_PV_SETPOINT: target})
+        if self.active:
+            self._submit_setpoint(target, pv=True)
+        self._notify()
+
+    def set_user_setpoint(self, value: int) -> None:
+        self.user_setpoint = value
+        self._save(**{OPT_PV_USER_SETPOINT: value})
+        self._notify()
+
+    def user_turn_on(self) -> None:
+        """Give a user HEAT request priority over PV ownership."""
+        self.user_enabled = True
+        self._save(**{OPT_PV_USER_ENABLED: True, OPT_PV_OWNER: False})
+        if self.active:
+            self.active = False
+            self._pv_heater_on_expected = False
+            self._restore_user_setpoint()
+        self._notify()
+
+    def user_turn_off(self) -> bool:
+        """Return true if PV immediately takes over the heater command."""
+        self.user_enabled = False
+        self._save(**{OPT_PV_USER_ENABLED: False})
+        self._reconcile()
+        self._notify()
+        return self.active
+
+    def on_broadcast(self) -> None:
+        """Recheck eligibility after a controller state change or reconnect."""
+        data = self.coordinator.data
+        if data is None:
+            return
+        heater_enabled = self.coordinator.adapter.is_heater_enabled(data)
+        setpoint = data.get("setpoint")
+        previous_heater = self._last_heater_enabled
+        previous_setpoint = self._last_setpoint
+
+        if (
+            setpoint is not None
+            and previous_setpoint is not None
+            and setpoint != previous_setpoint
+        ):
+            if self.active and setpoint != self.setpoint:
+                self.active = False
+                self._pv_heater_on_expected = False
+                self.restoring_user_target = False
+                self.user_setpoint = setpoint
+                self.user_enabled = True
+                self._save(
+                    **{
+                        OPT_PV_USER_SETPOINT: setpoint,
+                        OPT_PV_USER_ENABLED: True,
+                        OPT_PV_OWNER: False,
+                    }
+                )
+                self._notify()
+            elif not self.active and not self.restoring_user_target:
+                self.user_setpoint = setpoint
+                self._save(**{OPT_PV_USER_SETPOINT: setpoint})
+
+        if self._startup_heater_check_pending and heater_enabled is not None:
+            self._startup_heater_check_pending = False
+            if self.user_enabled is False and heater_enabled:
+                self._submit_heater(False)
+            if (
+                (not heater_enabled or self.user_enabled is True)
+                and self._pv_owned_before_restart is not False
+            ):
+                self._pv_owned_before_restart = False
+                self._save(**{OPT_PV_OWNER: False})
+        elif previous_heater is not None and heater_enabled != previous_heater:
+            if heater_enabled:
+                if not self._pv_heater_on_expected:
+                    self.user_enabled = True
+                    self._save(**{OPT_PV_USER_ENABLED: True, OPT_PV_OWNER: False})
+                    if self.active:
+                        self.active = False
+                        self._restore_user_setpoint()
+                    self._notify()
+                self._pv_heater_on_expected = False
+            else:
+                self._pv_heater_on_expected = False
+                if self._pv_owned_before_restart is not False:
+                    self._pv_owned_before_restart = False
+                    self._save(**{OPT_PV_OWNER: False})
+                if self.user_enabled is True:
+                    self.user_enabled = False
+                    self._save(**{OPT_PV_USER_ENABLED: False})
+                    self._notify()
+                if self.active:
+                    self.active = False
+                    self._save(**{OPT_PV_OWNER: False})
+                    self._notify()
+
+        self._last_heater_enabled = heater_enabled
+        self._last_setpoint = setpoint
+        if self.active or (self.enabled and self.released):
+            self._reconcile()
+        if (
+            self.restoring_user_target
+            and self.coordinator.data is not None
+            and self.coordinator.data.get("setpoint") == self.user_setpoint
+        ):
+            self.restoring_user_target = False
+            self._notify()
+
+    def _reconcile(self) -> None:
+        was_active = self.active
+        should_control = self._can_take_over()
+        if should_control and not self.active:
+            data = self.coordinator.data
+            if data is None or data.get("setpoint") is None:
+                return
+            if self.user_setpoint is None:
+                self.user_setpoint = int(data["setpoint"])
+                self._save(**{OPT_PV_USER_SETPOINT: self.user_setpoint})
+            self.active = True
+            # The setpoint update can itself arm the heater before the
+            # separate heater intent is built and sent.
+            self._pv_heater_on_expected = True
+            self._save(**{OPT_PV_OWNER: True})
+            self.restoring_user_target = False
+            target = self.setpoint
+            if target is None:
+                target = int(data["setpoint"])
+                self.setpoint = target
+                self._save(**{OPT_PV_SETPOINT: target})
+            self._submit_setpoint(target, pv=True)
+            self._submit_heater(True)
+        elif not should_control and self.active:
+            self.active = False
+            self._pv_heater_on_expected = False
+            self._save(**{OPT_PV_OWNER: False})
+            self._submit_heater(False)
+            self._restore_user_setpoint()
+        if self.active != was_active:
+            self._notify()
+
+    def _restore_user_setpoint(self) -> None:
+        if self.user_setpoint is not None:
+            self.restoring_user_target = True
+            self._submit_setpoint(self.user_setpoint, pv=False)
+
+    def _on_pv_failure(self) -> None:
+        """Revoke permission after a failed command and restore user settings."""
+        if not self.active:
+            return
+        self.released = False
+        self.release_requested = False
+        self.active = False
+        self._save(**{OPT_PV_OWNER: False})
+        self._pv_heater_on_expected = False
+        self._submit_heater(False)
+        self._restore_user_setpoint()
+        self._notify()
+
+    def _submit_setpoint(self, target: int, *, pv: bool) -> None:
+        coordinator = self.coordinator
+
+        def build(overrides: dict, data: dict | None) -> bytes | None:
+            if self.active != pv or not coordinator.is_connected:
+                return None
+            if data is not None and data.get("setpoint") == overrides["setpoint"]:
+                return None
+            return coordinator.adapter.build_temp_command(overrides["setpoint"])
+
+        coordinator.intent_queue.submit(
+            group="setpoint",
+            overrides={"setpoint": target},
+            build_fn=build,
+            on_failure=self._on_pv_failure if pv else None,
+        )
+
+    def _submit_heater(self, on: bool) -> None:
+        coordinator = self.coordinator
+
+        def build(overrides: dict, data: dict | None) -> bytes | None:
+            if self.active != on or not coordinator.is_connected:
+                return None
+            if on and not self._can_take_over():
+                return None
+            if coordinator.adapter.is_heater_enabled(data) == on:
+                return None
+            if on:
+                self._pv_heater_on_expected = True
+            return coordinator.adapter.build_heater_command(on=on)
+
+        coordinator.intent_queue.submit(
+            group="heater",
+            overrides={"heater_enabled": on},
+            build_fn=build,
+            on_failure=self._on_pv_failure if on else None,
+        )
+
+
+class PVHeatingEnabledSwitch(JoyonwayCoordinatorEntity, SwitchEntity):
+    """Master enable for PV heating."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "pv_heating_enabled"
+    _attr_icon = "mdi:solar-power"
+
+    def __init__(
+        self, coordinator: JoyonwayCoordinator, entry: JoyonwayConfigEntry
+    ) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{entry.entry_id}_pv_heating_enabled"
+        self._attr_device_info = device_info(entry)
+
+    @property
+    def is_on(self) -> bool:
+        return self.coordinator.pv_heating.enabled
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        self.coordinator.pv_heating.set_enabled(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        self.coordinator.pv_heating.set_enabled(False)
+
+
+class PVHeatingReleaseSwitch(JoyonwayCoordinatorEntity, SwitchEntity):
+    """External process grants or revokes PV surplus permission."""
+
+    _attr_has_entity_name = True
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_translation_key = "pv_heating_release"
+    _attr_icon = "mdi:transmission-tower"
+
+    def __init__(
+        self, coordinator: JoyonwayCoordinator, entry: JoyonwayConfigEntry
+    ) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{entry.entry_id}_pv_heating_release"
+        self._attr_device_info = device_info(entry)
+
+    @property
+    def is_on(self) -> bool:
+        return self.coordinator.pv_heating.release_requested
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        self.coordinator.pv_heating.request_release(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        self.coordinator.pv_heating.request_release(False)
+
+
+class PVHeatingActiveSensor(JoyonwayCoordinatorEntity, BinarySensorEntity):
+    """Show whether PV control currently owns the spa heater."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "pv_heating_active"
+    _attr_icon = "mdi:solar-power-variant"
+    _attr_device_class = BinarySensorDeviceClass.RUNNING
+
+    def __init__(
+        self, coordinator: JoyonwayCoordinator, entry: JoyonwayConfigEntry
+    ) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{entry.entry_id}_pv_heating_active"
+        self._attr_device_info = device_info(entry)
+
+    @property
+    def is_on(self) -> bool:
+        return self.coordinator.pv_heating.active
+
+
+class PVHeatingSetpoint(JoyonwayCoordinatorEntity, NumberEntity):
+    """Independent PV target temperature."""
+
+    _attr_has_entity_name = True
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_translation_key = "pv_heating_setpoint"
+    _attr_icon = "mdi:thermometer-chevron-up"
+    _attr_device_class = NumberDeviceClass.TEMPERATURE
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_native_step = 1
+
+    def __init__(
+        self, coordinator: JoyonwayCoordinator, entry: JoyonwayConfigEntry
+    ) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{entry.entry_id}_pv_heating_setpoint"
+        self._attr_device_info = device_info(entry)
+        self._attr_native_min_value = coordinator.adapter.temp_min_c
+        self._attr_native_max_value = coordinator.adapter.temp_max_c
+
+    @property
+    def native_value(self) -> float | None:
+        value = self.coordinator.pv_heating.setpoint
+        if value is not None:
+            return value
+        data = self.coordinator.data
+        return data.get("setpoint") if data else None
+
+    async def async_set_native_value(self, value: float) -> None:
+        self.coordinator.pv_heating.set_setpoint(value)
+
+
+class PVHeatingDelay(JoyonwayCoordinatorEntity, NumberEntity):
+    """Configurable delay before accepting or revoking PV release."""
+
+    _attr_has_entity_name = True
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_device_class = NumberDeviceClass.DURATION
+    _attr_native_unit_of_measurement = UnitOfTime.SECONDS
+    _attr_native_min_value = 0
+    _attr_native_max_value = 600
+    _attr_native_step = 10
+    _attr_icon = "mdi:timer-outline"
+
+    def __init__(
+        self, coordinator: JoyonwayCoordinator, entry: JoyonwayConfigEntry, *, on: bool
+    ) -> None:
+        super().__init__(coordinator)
+        self._on = on
+        key = "pv_heating_on_delay" if on else "pv_heating_off_delay"
+        self._attr_unique_id = f"{entry.entry_id}_{key}"
+        self._attr_translation_key = key
+        self._attr_device_info = device_info(entry)
+
+    @property
+    def native_value(self) -> float:
+        pv = self.coordinator.pv_heating
+        return pv.on_delay if self._on else pv.off_delay
+
+    async def async_set_native_value(self, value: float) -> None:
+        self.coordinator.pv_heating.set_delay(on=self._on, value=value)
