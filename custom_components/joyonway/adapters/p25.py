@@ -314,7 +314,6 @@ class P25B37Adapter(P25BaseAdapter):
         0x81: "ozone",
         0x95: "heating",
     }
->>>>>>> 36869e4 (feat: Add individual activity and schedule window states)
 
     def _post_parse_status(
         self,
