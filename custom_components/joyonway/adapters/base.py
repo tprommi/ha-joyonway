@@ -293,6 +293,48 @@ def celsius_to_fahrenheit(c: int) -> int:
     return round(c * 9 / 5 + 32)
 
 
+def schedule_window_active(data: dict) -> bool | None:
+    """Check whether the spa clock is within any enabled heat or filter slot."""
+    spa_datetime = data.get("spa_datetime")
+    if not isinstance(spa_datetime, datetime):
+        return None
+
+    minute_of_day = spa_datetime.hour * 60 + spa_datetime.minute
+    active = False
+    for schedule_type in ("heat", "filter"):
+        for slot in (1, 2):
+            prefix = f"{schedule_type}_slot{slot}"
+            start = data.get(f"{prefix}_start")
+            end = data.get(f"{prefix}_end")
+            enabled = data.get(f"{prefix}_enabled")
+            if (
+                not isinstance(enabled, bool)
+                or not isinstance(start, tuple)
+                or not isinstance(end, tuple)
+            ):
+                return None
+            if len(start) != 2 or len(end) != 2:
+                return None
+            if not all(isinstance(part, int) for part in (*start, *end)):
+                return None
+            if not (
+                0 <= start[0] < 24
+                and 0 <= end[0] < 24
+                and 0 <= start[1] < 60
+                and 0 <= end[1] < 60
+            ):
+                return None
+            if not enabled:
+                continue
+            start_minute = start[0] * 60 + start[1]
+            end_minute = end[0] * 60 + end[1]
+            if start_minute < end_minute:
+                active |= start_minute <= minute_of_day < end_minute
+            elif start_minute > end_minute:
+                active |= minute_of_day >= start_minute or minute_of_day < end_minute
+    return active
+
+
 class JoyonwayBaseAdapter:
     """Shared base class for Joyonway model adapters."""
 
@@ -411,11 +453,15 @@ class JoyonwayBaseAdapter:
             "light": bool(light_byte & self._mask_light),
             "light_color_index": light_byte & self._mask_light,
             "heater_active": heater_status == "heating",
+            "circulation_active": heating_cycle_active,
+            "jets_active": bool(jet_byte),
+            "light_active": bool(light_byte & self._mask_light),
             "heater_enabled": heater_status in ("standby", "circulation", "heating"),
             "status": status,
             "heater_byte": heater_byte,
             "ozone_active": heater_status == "ozone",
             "blower": bool(heater_byte & MASK_HEATER_BLOWER),
+            "blower_active": bool(heater_byte & MASK_HEATER_BLOWER),
             "heater_byte_raw": heater_byte,
             "jets_byte_raw": jet_byte,
             "ozone_mode_byte_raw": ozone_mode_byte,
@@ -485,144 +531,6 @@ class JoyonwayBaseAdapter:
                 frame[IDX_FILTER_SLOT2_END_M],
             )
             result["filter_slot2_enabled"] = bool(raw_s2 & MASK_SLOT_ENABLED)
-
-        payload_end = max(0, len(frame) - 5)
-        digest_input = bytearray()
-        for i in range(payload_end):
-            if i in _MAPPED_INDEXES:
-                continue
-            digest_input.extend((i & 0xFF, frame[i]))
-
-        result["unmapped_bytes_hash"] = hashlib.md5(
-            bytes(digest_input), usedforsecurity=False
-        ).hexdigest()[:8]
-
-        self._post_parse_status(result, frame, jet_byte, ozone_mode_byte, heater_byte)
-        return result
-
-    def build_schedule_command(
-        self,
-        schedule_type: str,
-        slot1_start: tuple[int, int],
-        slot1_end: tuple[int, int],
-        slot2_start: tuple[int, int],
-        slot2_end: tuple[int, int],
-        slot1_enabled: bool = True,
-        slot2_enabled: bool = True,
-        *,
-        write_mode: str = "state",
-    ) -> bytes:
-        """Build a schedule command frame."""
-        from ..protocol import build_frame
-
-        cmd_type = {"heat": 0xA3, "filter": 0xA4}.get(schedule_type)
-        if cmd_type is None:
-            raise ValueError(f"Unsupported schedule type: {schedule_type}")
-
-        if write_mode == "state":
-            table = SCHED_FLAGS_STATE_TABLE
-        elif write_mode == "time":
-            table = SCHED_FLAGS_TIME_WRITE_TABLE
-        else:
-            raise ValueError(f"Unsupported schedule write mode: {write_mode}")
-
-        flags = table[(slot1_enabled, slot2_enabled)]
-
-        payload = bytearray(
-            [
-                0x01,
-                self._cmd_prefix_byte,
-                0x10,
-                0x3C,
-                cmd_type,
-                self._cmd_context_flag,
-                0xA1,
-                flags,
-                slot1_start[0],
-                slot1_start[1],
-                slot1_end[0],
-                slot1_end[1],
-                slot2_start[0],
-                slot2_start[1],
-                slot2_end[0],
-                slot2_end[1],
-            ]
-        )
-        return build_frame(bytes(payload))
-
-    def build_datetime_command(
-        self,
-        year: int,
-        month: int,
-        day: int,
-        hour: int,
-        minute: int,
-        second: int,
-        *,
-        set_date: bool = True,
-    ) -> bytes:
-        """Build a DateTime set command."""
-        from ..protocol import build_frame
-
-        prefix = 0x05 if set_date else 0x50
-        payload = bytearray(
-            [
-                0x01,
-                self._cmd_prefix_byte,
-                0x10,
-                0x3C,
-                0xA2,
-                self._cmd_context_flag,
-                0xA1,
-                prefix,
-                year - 2000,
-                month,
-                day,
-                hour,
-                minute,
-                second,
-                0x00,
-                0x00,
-            ]
-        )
-        return build_frame(bytes(payload))
-
-    def build_time_command(
-        self,
-        hour: int,
-        minute: int,
-        second: int,
-        year: int = 2000,
-        month: int = 1,
-        day: int = 1,
-    ) -> bytes:
-        """Build a Time-only set command."""
-        return self.build_datetime_command(
-            year=year,
-            month=month,
-            day=day,
-            hour=hour,
-            minute=minute,
-            second=second,
-            set_date=False,
-        )
-
-    def build_date_command(
-        self,
-        year: int,
-        month: int,
-        day: int,
-        hour: int,
-        minute: int,
-        second: int,
-    ) -> bytes:
-        """Build a Date-only / Date & Time set command."""
-        return self.build_datetime_command(
-            year=year,
-            month=month,
-            day=day,
-            hour=hour,
-            minute=minute,
-            second=second,
-            set_date=True,
-        )
+9÷«h‘éì¶»§q«^uWHHLˆ[ÙYšYYÒQÓQÒĞÖPÓWHHPTÒ×ÒPUS‘×ĞÖPÓBˆ™\İ[HŒÍ×ØY\\‹œ\œÙWÜİ]\Ê]\Ê[ÙYšYY
+JBˆ\ÜÙ\™\İ[Èœİ]\È—HOH˜Ú\˜İ[][Ûˆ‚ˆ\ÜÙ\™\İ[ÈšX]\—Ù[˜X›Y—H\ÈYB‚‚™Yˆ\İØY\\—Ü™YÚ\İJ
+HOˆ›Û™N‚ˆ\ÜÙ\”PŒÍÈˆ[ˆQTT”Âˆ\ÜÙ\Ù]ØY\\Š”PŒÍÈŠK›[Ù[OH”PŒÍÈ‚
