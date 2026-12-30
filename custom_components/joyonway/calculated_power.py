@@ -12,8 +12,9 @@ from homeassistant.components.sensor import (
 from homeassistant.const import UnitOfPower
 
 from .const import (
-    OPT_POWER_HEATING,
     OPT_POWER_BLOWER,
+    OPT_POWER_CIRCULATION,
+    OPT_POWER_HEATING,
     OPT_POWER_LIGHT,
     OPT_POWER_OZONE,
     OPT_POWER_PUMP_HIGH,
@@ -28,6 +29,7 @@ if TYPE_CHECKING:
 POWER_SETTINGS: tuple[tuple[str, str, int], ...] = (
     (OPT_POWER_PUMP_LOW, "pump_low", 370),
     (OPT_POWER_PUMP_HIGH, "pump_high", 2100),
+    (OPT_POWER_CIRCULATION, "circulation", 0),
     (OPT_POWER_HEATING, "heating", 2780),
     (OPT_POWER_OZONE, "ozone", 20),
     (OPT_POWER_LIGHT, "light", 5),
@@ -75,15 +77,31 @@ class CalculatedPowerSensor(JoyonwayCoordinatorEntity, SensorEntity):
         light = data.get("light_active") is True
         blower = data.get("blower_active") is True
 
-        pump_power = (
-            watts[OPT_POWER_PUMP_HIGH]
-            if jets_high
-            else watts[OPT_POWER_PUMP_LOW]
-            if jets_active or circulation
+        if "jets_left" in data or "jets_right" in data:
+            left_active = data.get("jets_left") == "on"
+            right_active = data.get("jets_right") == "on"
+            pump1_power = int(left_active) * watts[OPT_POWER_PUMP_LOW]
+            pump2_power = int(right_active) * watts[OPT_POWER_PUMP_LOW]
+            circulation_fallback = watts[OPT_POWER_PUMP_LOW]
+        else:
+            pump1_power = (
+                watts[OPT_POWER_PUMP_HIGH]
+                if jets_high
+                else watts[OPT_POWER_PUMP_LOW]
+                if jets_active
+                else 0
+            )
+            pump2_power = 0
+            circulation_fallback = pump1_power or watts[OPT_POWER_PUMP_LOW]
+        circulation_power = (
+            watts[OPT_POWER_CIRCULATION] or circulation_fallback
+            if circulation
             else 0
         )
         return int(
-            pump_power
+            pump1_power
+            + circulation_power
+            + pump2_power
             + (watts[OPT_POWER_HEATING] if heating else 0)
             + (watts[OPT_POWER_OZONE] if ozone else 0)
             + (watts[OPT_POWER_LIGHT] if light else 0)

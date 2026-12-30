@@ -160,14 +160,15 @@ These entities allow managing the schedules and operating modes of the spa:
 | **Filter slot 1/2** | Switch | Enable/disable filtration schedule slots |
 | **Heat slot 1/2 begin/end** | Time | Heating schedule start and end times (HH:MM) |
 | **Filter slot 1/2 begin/end** | Time | Filtration schedule start and end times (HH:MM) |
-| **Pump low / circulation power** | Number | Estimated watts while jets are low or circulation is active (default: 370 W) |
-| **Pump high power** | Number | Estimated watts while jets are high (default: 2100 W) |
+| **Pump low / stage 1 power** | Number | Estimated watts per active pump at stage 1 (default: 370 W) |
+| **Pump high / stage 2 power** | Number | Estimated watts while a two-speed pump runs at stage 2 (default: 2100 W) |
+| **Circulation pump power** | Number | Estimated watts while circulation is active (default: 0 W; falls back to pump 1 low power) |
 | **Heating power** | Number | Estimated watts while heating is active (default: 2780 W) |
 | **Ozone power** | Number | Estimated watts while ozone is active (default: 20 W) |
 | **Light power** | Number | Estimated watts while the light is active (default: 5 W) |
 | **Blower power** | Number | Estimated watts while the blower is active (default: 400 W) |
 
-The calculated power is an estimate based on these configurable component values, not a measured electrical reading. The defaults match the former Home Assistant template calculation.
+The calculated power is an estimate based on configurable component values, not a measured electrical reading. Its component-state logic is implemented for all supported controller models, but the power calculation has only been tested on a P25B37 spa. Actual pump layouts and wattages vary by pool, so adjust the settings to match the installation; estimates on other models are not yet verified.
 
 ### Diagnostics
 

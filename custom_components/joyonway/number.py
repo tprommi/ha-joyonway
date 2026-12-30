@@ -1,4 +1,4 @@
-"""Number entities for PV heating targets and configurable power estimates."""
+"""Number platform for PV heating and configurable power estimates."""
 
 from __future__ import annotations
 
@@ -20,15 +20,14 @@ async def async_setup_entry(
     entry: JoyonwayConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Expose PV heating and configurable component power values."""
-    coordinator = entry.runtime_data
+    """Expose PV settings and the configurable component power estimates."""
     async_add_entities(
         [
-            PVHeatingSetpoint(coordinator, entry),
-            PVHeatingDelay(coordinator, entry, on=True),
-            PVHeatingDelay(coordinator, entry, on=False),
+            PVHeatingSetpoint(entry.runtime_data, entry),
+            PVHeatingDelay(entry.runtime_data, entry, on=True),
+            PVHeatingDelay(entry.runtime_data, entry, on=False),
             *(
-                PowerSettingNumber(coordinator, entry, option_key, name_key, default)
+                PowerSettingNumber(entry.runtime_data, entry, option_key, name_key, default)
                 for option_key, name_key, default in POWER_SETTINGS
             ),
         ]
