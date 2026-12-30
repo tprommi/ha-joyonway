@@ -91,7 +91,14 @@
       "unmapped_bytes_hash": { "name": "Hash niezmapowanych bajtów" }
     },
     "binary_sensor": {
-      "bridge_connectivity": { "name": "Mostek RS485" }
+      "bridge_connectivity": { "name": "Mostek RS485" },
+      "ozone_active": { "name": "Ozonowanie aktywne" },
+      "heater_active": { "name": "Ogrzewanie aktywne" },
+      "circulation_active": { "name": "Cyrkulacja aktywna" },
+      "schedule_window_active": { "name": "Aktywne okno harmonogramu" },
+      "blower_active": { "name": "Dmuchawa aktywna" },
+      "jets_active": { "name": "Dysze aktywne" },
+      "light_active": { "name": "Światło włączone" }
     },
     "fan": {
       "jets": { "name": "Dysze" },

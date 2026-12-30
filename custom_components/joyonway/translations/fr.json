@@ -91,7 +91,14 @@
       "unmapped_bytes_hash": { "name": "Hachage des octets non mappés" }
     },
     "binary_sensor": {
-      "bridge_connectivity": { "name": "Pont RS485" }
+      "bridge_connectivity": { "name": "Pont RS485" },
+      "ozone_active": { "name": "Ozonation active" },
+      "heater_active": { "name": "Chauffage actif" },
+      "circulation_active": { "name": "Circulation active" },
+      "schedule_window_active": { "name": "Plage horaire active" },
+      "blower_active": { "name": "Souffleur actif" },
+      "jets_active": { "name": "Jets actifs" },
+      "light_active": { "name": "Lumière allumée" }
     },
     "fan": {
       "jets": { "name": "Jets" },
