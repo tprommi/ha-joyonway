@@ -56,6 +56,7 @@ class PVHeatingController:
         self._last_setpoint: int | None = None
         self._pv_heater_on_expected = False
         self._waiting_for_heater_off = False
+        self._ignore_pv_setpoint_echo = False
 
     def _notify(self) -> None:
         self.coordinator.async_update_listeners()
@@ -198,6 +199,15 @@ class PVHeatingController:
         setpoint = data.get("setpoint")
         previous_heater = self._last_heater_enabled
         previous_setpoint = self._last_setpoint
+        pv_setpoint_echo = (
+            self._ignore_pv_setpoint_echo and setpoint == self.setpoint
+        )
+        if pv_setpoint_echo or (
+            self._ignore_pv_setpoint_echo
+            and previous_setpoint is not None
+            and setpoint != previous_setpoint
+        ):
+            self._ignore_pv_setpoint_echo = False
 
         if (
             setpoint is not None
@@ -219,7 +229,7 @@ class PVHeatingController:
                     }
                 )
                 self._notify()
-            elif not self.active and not self.restoring_user_target:
+            elif not self.active and not self.restoring_user_target and not pv_setpoint_echo:
                 self.user_setpoint = setpoint
                 self._save(**{OPT_PV_USER_SETPOINT: setpoint})
 
@@ -340,6 +350,7 @@ class PVHeatingController:
         elif not should_control and self.active:
             self.active = False
             self._pv_heater_on_expected = False
+            self._ignore_pv_setpoint_echo = True
             self._save(**{OPT_PV_OWNER: False, OPT_PV_ACTIVE: False})
             # PV armed the physical heater, so disarm it when PV control ends.
             # Keep the user's thermostat mode and target untouched.
@@ -433,18 +444,556 @@ class PVHeatingEnabledSwitch(JoyonwayCoordinatorEntity, SwitchEntity):
 
 
 class PVHeatingReleaseSwitch(JoyonwayCoordinatorEntity, SwitchEntity):
-    """External process grants or revokes PV surplus permission."""
+    """External process grants or revokes PV surplus permis}µÛkh‘éì¶»§q«^t      (True, True, False),
+        (None, True, False),
+    ],
+)
+def test_first_broadcast_disarms_orphaned_pv_heater(
+    user_enabled: bool | None, heater_enabled: bool, expect_off: bool
+) -> None:
+    coordinator = FakeCoordinator(heater_enabled=heater_enabled)
+    coordinator.entry.options = {
+        "pv_heating_enabled": True,
+        "pv_user_heater_enabled": user_enabled,
+    }
+    pv = PVHeatingController(coordinator)
+    assert pv.released is False
+    assert coordinator.intent_queue.commands == []
 
-    _attr_has_entity_name = True
-    _attr_entity_category = EntityCategory.CONFIG
-    _attr_translation_key = "pv_heating_release"
-    _attr_icon = "mdi:transmission-tower"
+    pv.on_broadcast()
+    pv.on_broadcast()
 
-    def __init__(
-        self, coordinator: JoyonwayCoordinator, entry: JoyonwayConfigEntry
-    ) -> None:
-        super().__init__(coordinator)
-        self._attr_unique_id = f"{entry.entry_id}_pv_heating_release"
-        self._attr_device_info = device_info(entry)
+    assert len(coordinator.intent_queue.commands) == int(expect_off)
+    if expect_off:
+        assert coordinator.intent_queue.commands[0][2](
+            {"heater_enabled": False}, coordinator.data
+        ) == coordinator.adapter.build_heater_command(on=False)
 
-    ×®ø¶‰žËkºwµçF7–æ5÷WFFUöVçG'“×6VÆbå÷WFFUöVçG'’¢¢6VÆbæ–çFVçE÷VWVRÒf¶T–çFVçEVWVR‚¢6VÆbæÆ—7FVæW%÷WFFW2Ò  ¢FVb÷WFFUöVçG'’‡6VÆbÂVçG'’Â¢Â÷F–öç2’ÓâæöæS ¢VçG'’æ÷F–öç2Ò÷F–öç0 ¢FVb7–æ5÷WFFUöÆ—7FVæW'2‡6VÆb’ÓâæöæS ¢6VÆbæÆ—7FVæW%÷WFFW2³Ò  ¤—FW7BæÖ&²ç&ÖWG&—¦R‚&†VFW%öVæ&ÆVB"Â´fÇ6RÂG'VUÒ¦FVbFW7E÷eöæWfW%÷6VæG5ööå÷7F'GW††VFW%öVæ&ÆVC¢&ööÂ’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"††VFW%öVæ&ÆVCÖ†VFW%öVæ&ÆVB¢6ö÷&F–æF÷"æVçG'’æ÷F–öç2Ò²'eö†VF–æuöVæ&ÆVB#¢G'VWÐ¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷" ¢76W'BbæVæ&ÆVB—2G'VP¢76W'Bbç&VÆV6VB—2fÇ6P¢76W'Bbæ7F—fR—2fÇ6P¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG2ÓÒµÐ  ¤—FW7BæÖ&²ç&ÖWG&—¦R€¢‚'W6W%öVæ&ÆVB"Â&†VFW%öVæ&ÆVB"Â&W‡V7Eööfb"’À¢°¢„fÇ6RÂG'VRÂG'VR’À¢„fÇ6RÂfÇ6RÂfÇ6R’À¢…G'VRÂG'VRÂfÇ6R’À¢„æöæRÂG'VRÂfÇ6R’À¢ÒÀ¢¦FVbFW7Eöf—'7Eö'&öF67EöF—6&×5ö÷'†æVE÷eö†VFW"€¢W6W%öVæ&ÆVC¢&ööÂÂæöæRÂ†VFW%öVæ&ÆVC¢&ööÂÂW‡V7Eööfc¢&ööÀ¢’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"††VFW%öVæ&ÆVCÖ†VFW%öVæ&ÆVB¢6ö÷&F–æF÷"æVçG'’æ÷F–öç2Ò°¢'eö†VF–æuöVæ&ÆVB#¢G'VRÀ¢'e÷W6W%ö†VFW%öVæ&ÆVB#¢W6W%öVæ&ÆVBÀ¢Ð¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷"¢76W'Bbç&VÆV6VB—2fÇ6P¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG2ÓÒµÐ ¢bæöåö'&öF67B‚¢bæöåö'&öF67B‚ ¢76W'BÆVâ†6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG2’ÓÒ–çB†W‡V7Eööfb¢–bW‡V7Eööfc ¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5³Õ³%Ò€¢²&†VFW%öVæ&ÆVB#¢fÇ6WÒÂ6ö÷&F–æF÷"æFF¢’ÓÒ6ö÷&F–æF÷"æFFW"æ'V–ÆEö†VFW%ö6öÖÖæB†öãÔfÇ6R  ¦FVbFW7E÷&W7F'E÷&W6W'fW5÷6fVE÷W6W%ööfeöWfVå÷v—F†÷WE÷eö÷væW'6†—‚’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"††VFW%öVæ&ÆVCÕG'VR¢6ö÷&F–æF÷"æVçG'’æ÷F–öç2Ò°¢'eö†VF–æuöVæ&ÆVB#¢G'VRÀ¢'e÷W6W%ö†VFW%öVæ&ÆVB#¢fÇ6RÀ¢'eö†VF–æuö÷væVB#¢fÇ6RÀ¢Ð¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷" ¢bæöåö'&öF67B‚ ¢76W'Bbç&VÆV6VB—2fÇ6P¢76W'BbçW6W%öVæ&ÆVB—2fÇ6P¢76W'B¶6öÖÖæE³Òf÷"6öÖÖæB–â6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5ÒÓÒ°¢&†VFW" ¢Ð  ¦FVbFW7E÷&W7F'Eö¶VW5÷eö÷væW'6†—÷VçF–Åö†VFW%ö—5ööfb‚’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"††VFW%öVæ&ÆVCÕG'VR¢6ö÷&F–æF÷"æVçG'’æ÷F–öç2Ò°¢'eö†VF–æuöVæ&ÆVB#¢G'VRÀ¢'e÷W6W%ö†VFW%öVæ&ÆVB#¢fÇ6RÀ¢'eö†VF–æuö÷væVB#¢G'VRÀ¢Ð¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷" ¢bæöåö'&öF67B‚¢76W'B6ö÷&F–æF÷"æVçG'’æ÷F–öç5²'eö†VF–æuö÷væVB%Ò—2G'VP¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5²ÓÕ³ÒÓÒ&†VFW"  ¢6ö÷&F–æF÷"æFF²&†VFW%öVæ&ÆVB%ÒÒfÇ6P¢bæöåö'&öF67B‚¢76W'B6ö÷&F–æF÷"æVçG'’æ÷F–öç5²'eö†VF–æuö÷væVB%Ò—2fÇ6P  ¦FVbFW7E÷&W7F'E÷&W7F÷&W5÷6fVEö7F—fU÷eö†VF–ær‚’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"††VFW%öVæ&ÆVCÔfÇ6R¢6ö÷&F–æF÷"æVçG'’æ÷F–öç2Ò°¢'eö†VF–æuöVæ&ÆVB#¢G'VRÀ¢'eö†VF–æuö7F—fR#¢G'VRÀ¢'eö†VF–æu÷6WGö–çB#¢3‚À¢'e÷W6W%ö†VFW%öVæ&ÆVB#¢fÇ6RÀ¢Ð¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷" ¢76W'Bbæ7F—fR—2fÇ6P¢76W'Bbç&VÆV6VB—2G'VP¢bæöåö'&öF67B‚ ¢76W'Bbæ7F—fR—2G'VP¢76W'B¶6öÖÖæE³Òf÷"6öÖÖæB–â6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5ÒÓÒ°¢'6WGö–çB"À¢&†VFW""À¢Ð¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5³Õ³ÒÓÒ²'6WGö–çB#¢3‡Ð¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5³Õ³ÒÓÒ²&†VFW%öVæ&ÆVB#¢G'VWÐ¢76W'B6ö÷&F–æF÷"æVçG'’æ÷F–öç5²'eö†VF–æuö7F—fR%Ò—2G'VP  ¦FVbFW7E÷&W7F'EöFöW5öæ÷E÷&W7F÷&U÷6fVE÷e÷v†VåöfVGW&U÷v5öF—6&ÆVB‚’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"††VFW%öVæ&ÆVCÔfÇ6R¢6ö÷&F–æF÷"æVçG'’æ÷F–öç2Ò°¢'eö†VF–æuöVæ&ÆVB#¢fÇ6RÀ¢'eö†VF–æuö7F—fR#¢G'VRÀ¢'eö†VF–æu÷6WGö–çB#¢3‚À¢'e÷W6W%ö†VFW%öVæ&ÆVB#¢fÇ6RÀ¢Ð¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷" ¢bæöåö'&öF67B‚ ¢76W'Bbæ7F—fR—2fÇ6P¢76W'Bbç&VÆV6VB—2fÇ6P¢76W'B6ö÷&F–æF÷"æVçG'’æ÷F–öç5²'eö†VF–æuö7F—fR%Ò—2fÇ6P¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG2ÓÒµÐ  ¦FVbFW7E÷&W7F'Eöv—fW5÷6fVE÷W6W%÷F†W&Ö÷7FE÷&–÷&—G•ö÷fW%÷6fVE÷b‚’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"††VFW%öVæ&ÆVCÕG'VR¢6ö÷&F–æF÷"æVçG'’æ÷F–öç2Ò°¢'eö†VF–æuöVæ&ÆVB#¢G'VRÀ¢'eö†VF–æuö7F—fR#¢G'VRÀ¢'eö†VF–æu÷6WGö–çB#¢3‚À¢'e÷W6W%ö†VFW%öVæ&ÆVB#¢G'VRÀ¢'e÷W6W%÷6WGö–çB#¢3RÀ¢Ð¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷" ¢bæöåö'&öF67B‚ ¢76W'Bbæ7F—fR—2fÇ6P¢76W'Bbç&VÆV6VB—2fÇ6P¢76W'B6ö÷&F–æF÷"æVçG'’æ÷F–öç5²'eö†VF–æuö7F—fR%Ò—2fÇ6P¢76W'B¶6öÖÖæE³Òf÷"6öÖÖæB–â6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5ÒÓÒ°¢'6WGö–çB ¢Ð  ¦FVbFW7EöF—7Æ•÷6WGö–çE÷F¶W5÷&–÷&—G•ö÷fW%÷b‚’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"‚¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷"¢bç6WE÷6WGö–çBƒ3‚¢bç6WEöVæ&ÆVB…G'VR¢bç6WE÷&VÆV6R…G'VR¢bæöåö'&öF67B‚ ¢6ö÷&F–æF÷"æFF²'6WGö–çB%ÒÒ3€¢bæöåö'&öF67B‚¢76W'Bbæ7F—fP¢76W'BbçW6W%÷6WGö–çBÓÒ3  ¢6ö÷&F–æF÷"æFF²'6WGö–çB%ÒÒ3P¢bæöåö'&öF67B‚¢76W'Bæ÷Bbæ7F—fP¢76W'BbçW6W%öVæ&ÆVB—2G'VP¢76W'BbçW6W%÷6WGö–çBÓÒ3P¢76W'B6ö÷&F–æF÷"æVçG'’æ÷F–öç5²'eö†VF–æuö÷væVB%Ò—2fÇ6P  ¦FVbFW7EöF—7Æ•ö†VFW%ööåö—5öæ÷EöÖ—7F¶Våöf÷%÷eö6öæf—&ÖF–öâ‚’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"‚¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷"¢bç6WEöVæ&ÆVB…G'VR¢bç6WE÷&VÆV6R…G'VR¢bæöåö'&öF67B‚ ¢6ö÷&F–æF÷"æFF²&†VFW%öVæ&ÆVB%ÒÒG'VP¢bæöåö'&öF67B‚¢76W'Bbæ7F—fP¢76W'BbçW6W%öVæ&ÆVB—2fÇ6P¢76W'B6ö÷&F–æF÷"æVçG'’æ÷F–öç5²'eö†VF–æuö÷væVB%Ò—2G'VP  ¦FVbFW7E÷eö†VFW%ö6öæf—&ÖF–öåö¶VW5÷eö÷væW'6†—‚’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"‚¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷"¢bç6WEöVæ&ÆVB…G'VR¢bç6WE÷&VÆV6R…G'VR¢bæöåö'&öF67B‚¢eö6öÖÖæBÒ6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5²ÓÐ¢76W'Beö6öÖÖæE³%Ò‡²&†VFW%öVæ&ÆVB#¢G'VWÒÂ6ö÷&F–æF÷"æFF’—2æ÷BæöæP ¢6ö÷&F–æF÷"æFF²&†VFW%öVæ&ÆVB%ÒÒG'VP¢bæöåö'&öF67B‚¢76W'Bbæ7F—fP¢76W'BbçW6W%öVæ&ÆVB—2fÇ6P¢76W'B6ö÷&F–æF÷"æVçG'’æ÷F–öç5²'eö†VF–æuö÷væVB%Ò—2G'VP  ¦FVbFW7Eö†VFW%ö&ÖVEö'•÷e÷6WGö–çEö¶VW5÷eö÷væW'6†—‚’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"‚¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷"¢bç6WE÷6WGö–çBƒ3‚¢bç6WEöVæ&ÆVB…G'VR¢bç6WE÷&VÆV6R…G'VR¢bæöåö'&öF67B‚¢76W'Bbæ7F—fP ¢2F†R7Ö’&ÒF†R†VFW"26–FRVffV7Böb66WF–ærF†RbF&vWBÀ¢2&Vf÷&RF†R–çFVw&F–öâw26W&FR†VFW"Ööâ–çFVçB—26VçBà¢6ö÷&F–æF÷"æFF²'6WGö–çB%ÒÒ3€¢6ö÷&F–æF÷"æFF²&†VFW%öVæ&ÆVB%ÒÒG'VP¢bæöåö'&öF67B‚ ¢76W'Bbæ7F—fP¢76W'BbçW6W%öVæ&ÆVB—2fÇ6P¢76W'B6ö÷&F–æF÷"æVçG'’æ÷F–öç5²'eö†VF–æuö÷væVB%Ò—2G'VP  ¦FVbFW7EöF—7Æ•ö†VFW%ööfeöÆÆ÷w5÷e÷Fõ÷F¶Uö÷fW%öv–â‚’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"††VFW%öVæ&ÆVCÕG'VR¢6ö÷&F–æF÷"æVçG'’æ÷F–öç2Ò°¢'e÷W6W%ö†VFW%öVæ&ÆVB#¢G'VRÀ¢'e÷W6W%÷6WGö–çB#¢3RÀ¢'eö†VF–æu÷6WGö–çB#¢3‚À¢Ð¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷"¢bç6WEöVæ&ÆVB…G'VR¢bç6WE÷&VÆV6R…G'VR¢bæöåö'&öF67B‚¢76W'Bæ÷Bbæ7F—fP ¢6ö÷&F–æF÷"æFF²&†VFW%öVæ&ÆVB%ÒÒfÇ6P¢bæöåö'&öF67B‚¢76W'BbçW6W%öVæ&ÆVB—2fÇ6P¢76W'Bbæ7F—fP¢76W'B6ö÷&F–æF÷"æVçG'’æ÷F–öç5²'eö†VF–æuö÷væVB%Ò—2G'VP  ¦FVbFW7EöF—7Æ•ööfeöGW&–æu÷e÷&WVW7G5ö†VFW%öv–â‚’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"‚¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷"¢bç6WEöVæ&ÆVB…G'VR¢bç6WEöFVÆ’†öãÕG'VRÂfÇVSÓ¢bç6WE÷6WGö–çBƒ3‚¢bç6WE÷&VÆV6R…G'VR¢bæöåö'&öF67B‚¢eö6öÖÖæBÒ6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5²ÓÐ¢eö6öÖÖæE³%Ò‡²&†VFW%öVæ&ÆVB#¢G'VWÒÂ6ö÷&F–æF÷"æFF¢6ö÷&F–æF÷"æFF²&†VFW%öVæ&ÆVB%ÒÒG'VP¢bæöåö'&öF67B‚ ¢6ö÷&F–æF÷"æFF²&†VFW%öVæ&ÆVB%ÒÒfÇ6P¢bæöåö'&öF67B‚ ¢76W'Bbæ7F—fP¢76W'BbçW6W%öVæ&ÆVB—2fÇ6P¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5²ÓÕ³ÒÓÒ&†VFW" ¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5²ÓÕ³%Ò€¢²&†VFW%öVæ&ÆVB#¢G'VWÒÂ6ö÷&F–æF÷"æFF¢’ÓÒ6ö÷&F–æF÷"æFFW"æ'V–ÆEö†VFW%ö6öÖÖæB†öãÕG'VR  ¤—FW7BæÖ&²ç&ÖWG&—¦R‚'W6W%öVæ&ÆVB"Â´fÇ6RÂG'VRÂæöæUÒ¦FVbFW7EöF—6&Æ–æu÷eögFW%÷&W7F'E÷&W7V7G5÷W6W%÷F†W&Ö÷7FB€¢W6W%öVæ&ÆVC¢&ööÂÂæöæRÀ¢’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"††VFW%öVæ&ÆVCÕG'VR¢6ö÷&F–æF÷"æVçG'’æ÷F–öç2Ò°¢'eö†VF–æuöVæ&ÆVB#¢G'VRÀ¢'e÷W6W%ö†VFW%öVæ&ÆVB#¢W6W%öVæ&ÆVBÀ¢Ð¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷"¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG2ÓÒµÐ ¢bç6WEöVæ&ÆVB„fÇ6R ¢–bW6W%öVæ&ÆVB—2fÇ6S ¢76W'B¶6öÖÖæE³Òf÷"6öÖÖæB–â6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5ÒÓÒ°¢&†VFW" ¢Ð¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5³Õ³%Ò€¢²&†VFW%öVæ&ÆVB#¢fÇ6WÒÂ6ö÷&F–æF÷"æFF¢’ÓÒ6ö÷&F–æF÷"æFFW"æ'V–ÆEö†VFW%ö6öÖÖæB†öãÔfÇ6R¢VÇ6S ¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG2ÓÒµÐ  ¤—FW7BæÖ&²æ7–æ6–ð¦7–æ2FVbFW7E÷e÷&VÆV6UöFVÆ—5öæEö6æ6VÇ5÷VæF–æuö6†ævR‚’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"‚¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷"¢76W'B‡bæöåöFVÆ’ÂbæöfeöFVÆ’’ÓÒƒcÂc¢bç6WEöVæ&ÆVB…G'VR¢bç6WEöFVÆ’†öãÕG'VRÂfÇVSÓ¢bç6WEöFVÆ’†öãÔfÇ6RÂfÇVSÓ ¢bç&WVW7E÷&VÆV6R…G'VR¢76W'Bbç&VÆV6U÷&WVW7FVB—2G'VP¢76W'Bbç&VÆV6VB—2fÇ6P¢76W'Bæ÷Bbæ7F—fP¢bç&WVW7E÷&VÆV6R„fÇ6R¢v—B7–æ6–òç6ÆVWƒ¢76W'Bbç&VÆV6VB—2fÇ6P¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG2ÓÒµÐ ¢bç&WVW7E÷&VÆV6R…G'VR¢v—B7–æ6–òç6ÆVWƒãR¢76W'Bbç&VÆV6VB—2G'VP¢76W'Bbæ7F—fP¢bç&WVW7E÷&VÆV6R„fÇ6R¢76W'Bbç&VÆV6VB—2G'VP¢v—B7–æ6–òç6ÆVWƒãR¢76W'Bbç&VÆV6VB—2fÇ6P¢76W'Bæ÷Bbæ7F—fP  ¦FVbFW7E÷e÷&WV—&W5öÆÅö6öæF—F–öç5öæEö¶VW5÷W6W%÷F&vWB‚’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"‚¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷"¢bç6WE÷6WGö–çBƒ3‚¢bç6WE÷&VÆV6R…G'VR¢76W'Bæ÷Bbæ7F—fP¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG2ÓÒµÐ ¢bç6WEöVæ&ÆVB…G'VR¢76W'Bbæ7F—fP¢76W'BbçW6W%öVæ&ÆVB—2fÇ6P¢76W'BbçW6W%÷6WGö–çBÓÒ3 ¢76W'B¶6öÖÖæE³Òf÷"6öÖÖæB–â6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5ÒÓÒ°¢'6WGö–çB"À¢&†VFW""À¢Ð¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5³Õ³%Ò€¢²'6WGö–çB#¢3‡ÒÂ6ö÷&F–æF÷"æFF¢’ÓÒ6ö÷&F–æF÷"æFFW"æ'V–ÆE÷FV×ö6öÖÖæBƒ3‚¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5³Õ³%Ò€¢²&†VFW%öVæ&ÆVB#¢G'VWÒÂ6ö÷&F–æF÷"æFF¢’ÓÒ6ö÷&F–æF÷"æFFW"æ'V–ÆEö†VFW%ö6öÖÖæB†öãÕG'VR ¢bç6WE÷W6W%÷6WGö–çBƒ3B¢76W'BbçW6W%÷6WGö–çBÓÒ3@¢76W'B6ö÷&F–æF÷"æVçG'’æ÷F–öç5²'e÷W6W%÷6WGö–çB%ÒÓÒ3@¢6öÖÖæG5ö&Vf÷&U÷&VÆV6RÒÆVâ†6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG2¢bç6WE÷&VÆV6R„fÇ6R¢76W'Bæ÷Bbæ7F—fP¢76W'BbçW6W%öVæ&ÆVB—2fÇ6P¢76W'BbçW6W%÷6WGö–çBÓÒ3@¢76W'BÆVâ†6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG2’ÓÒ6öÖÖæG5ö&Vf÷&U÷&VÆV6R²¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5²ÓÕ³ÒÓÒ&†VFW" ¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5²ÓÕ³ÒÓÒ²&†VFW%öVæ&ÆVB#¢fÇ6WÐ  ¦FVbFW7E÷&Wfö¶–æu÷e÷&VÆV6UöF—6&×5ö†VFW%÷v—F†÷WEö6†æv–æu÷W6W%÷F†W&Ö÷7FB‚’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"‚¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷"¢bç6WE÷6WGö–çBƒ3‚¢bç6WEöVæ&ÆVB…G'VR¢bç6WE÷&VÆV6R…G'VR¢76W'Bbæ7F—fP ¢6öÖÖæG5ö&Vf÷&U÷&VÆV6RÒÆVâ†6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG2¢bç6WE÷&VÆV6R„fÇ6R ¢76W'Bbæ7F—fR—2fÇ6P¢76W'BbçW6W%öVæ&ÆVB—2fÇ6P¢76W'BbçW6W%÷6WGö–çBÓÒ3 ¢76W'BÆVâ†6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG2’ÓÒ6öÖÖæG5ö&Vf÷&U÷&VÆV6R²¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5²ÓÕ³ÒÓÒ&†VFW" ¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5²ÓÕ³%Ò€¢²&†VFW%öVæ&ÆVB#¢fÇ6WÒÂ²&†VFW%öVæ&ÆVB#¢G'VRÂ'6WGö–çB#¢3‡Ð¢’ÓÒ6ö÷&F–æF÷"æFFW"æ'V–ÆEö†VFW%ö6öÖÖæB†öãÔfÇ6R  ¤—FW7BæÖ&²ç&ÖWG&—¦R€¢‚&†VFW%öVæ&ÆVB"Â&ÖöFR"Â&6öææV7FVB"’À¢²…G'VRÂ&ÖçVÂ"ÂG'VR’Â„fÇ6RÂ&WFò"ÂG'VR’Â„fÇ6RÂ&ÖçVÂ"ÂfÇ6R•ÒÀ¢¦FVbFW7E÷eöFöW5öæ÷E÷F¶Uö÷fW%÷W6W%ö÷%÷Væf–Æ&ÆU÷7€¢†VFW%öVæ&ÆVC¢&ööÂÂÖöFS¢7G"Â6öææV7FVC¢&ööÀ¢’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"††VFW%öVæ&ÆVCÖ†VFW%öVæ&ÆVBÂÖöFSÖÖöFR¢6ö÷&F–æF÷"æ—5ö6öææV7FVBÒ6öææV7FV@¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷"¢bç6WE÷6WGö–çBƒ3‚¢bç6WEöVæ&ÆVB…G'VR¢bç6WE÷&VÆV6R…G'VR ¢76W'Bæ÷Bbæ7F—fP¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG2ÓÒµÐ  ¦FVbFW7E÷e÷v—G5öf÷%÷‡—6–6Åö†VFW%ööfeöWfVå÷v—F…÷6fVE÷W6W%ööfb‚’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"††VFW%öVæ&ÆVCÕG'VR¢6ö÷&F–æF÷"æVçG'’æ÷F–öç2Ò°¢'e÷W6W%ö†VFW%öVæ&ÆVB#¢fÇ6RÀ¢'eö†VF–æu÷6WGö–çB#¢3‚À¢Ð¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷"¢bç6WEöVæ&ÆVB…G'VR¢bç6WE÷&VÆV6R…G'VR¢76W'Bæ÷Bbæ7F—fP ¢6ö÷&F–æF÷"æFF²&†VFW%öVæ&ÆVB%ÒÒfÇ6P¢bæöåö'&öF67B‚¢76W'Bbæ7F—fP  ¦FVbFW7E÷W6W%ö†VE÷&WVW7Eö6æ6VÇ5÷VæF–æu÷e÷w&—FR‚’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"‚¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷"¢bç6WE÷6WGö–çBƒ3‚¢bç6WEöVæ&ÆVB…G'VR¢bç6WE÷&VÆV6R…G'VR¢VæF–æu÷eö†VFW"Ò6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5²ÓÐ ¢bçW6W%÷GW&åööâ‚¢76W'Bbæ7F—fR—2fÇ6P¢76W'BbçW6W%öVæ&ÆVB—2G'VP¢76W'BVæF–æu÷eö†VFW%³%Ò‡²&†VFW%öVæ&ÆVB#¢G'VWÒÂ6ö÷&F–æF÷"æFF’—2æöæP¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5²ÓÕ³ÒÓÒ'6WGö–çB   ¦FVbFW7E÷eö6å÷F¶Uö÷fW%ögFW%ö6öææV7F–öå÷&WGW&ç2‚’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"‚¢6ö÷&F–æF÷"æ—5ö6öææV7FVBÒfÇ6P¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷"¢bç6WE÷6WGö–çBƒ3‚¢bç6WEöVæ&ÆVB…G'VR¢bç6WE÷&VÆV6R…G'VR¢bç6WE÷6WGö–çBƒ3‚¢76W'Bæ÷Bbæ7F—fP ¢6ö÷&F–æF÷"æ—5ö6öææV7FVBÒG'VP¢bæöåö'&öF67B‚¢76W'Bbæ7F—fP  ¦FVbFW7E÷e÷&VÆ–çV—6†W5ö6öçG&öÅ÷v†VåöÖçVÅöÖöFUö—5÷&VÖ÷fVB‚’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"‚¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷"¢bç6WEöVæ&ÆVB…G'VR¢bç6WE÷&VÆV6R…G'VR¢76W'Bbæ7F—fP ¢6ö÷&F–æF÷"æ†VFW%öÖöFRÒ&WFò ¢bæöåö'&öF67B‚¢76W'Bæ÷Bbæ7F—fP¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5²ÓÕ³ÒÓÒ&†VFW" ¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5²ÓÕ³ÒÓÒ²&†VFW%öVæ&ÆVB#¢fÇ6WÐ  ¦FVbFW7Eöf–ÆVE÷eö6öÖÖæE÷&VÆV6W5ö6öçG&öÂ‚’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"‚¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷"¢bç6WE÷6WGö–çBƒ3‚¢bç6WEöVæ&ÆVB…G'VR¢bç6WE÷&VÆV6R…G'VR¢f–ÇW&RÒ6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5²ÓÕ³5Ð¢76W'Bf–ÇW&R—2æ÷BæöæP ¢f–ÇW&R‚¢76W'Bbæ7F—fR—2fÇ6P¢76W'Bbç&VÆV6VB—2fÇ6P¢76W'B¶6öÖÖæE³Òf÷"6öÖÖæB–â6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5²Ó#¥ÕÒÓÒ°¢&†VFW""À¢'6WGö–çB"À¢Ð  ¤—FW7BæÖ&²æ7–æ6–ð¦7–æ2FVbFW7E÷e÷F&vWEöföÆÆ÷w5ö7W'&VçE÷FV×W&GW&U÷v†–ÆU÷W6W%÷F†W&Ö÷7FEö—5ööfb‚’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"‚¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷"¢6ö÷&F–æF÷"çeö†VF–ærÒ`¢6Æ–ÖFRÒ76Æ–ÖFR†6ö÷&F–æF÷"Â6ö÷&F–æF÷"æVçG'’¢6Æ–ÖFRåö&Õ÷VæF–æuö‡f5÷F–ÖV÷WBÒÆÖ&F¢æöæP¢6Æ–ÖFRæ7–æ5÷w&—FUö†÷7FFRÒÆÖ&F¢æöæP ¢bç6WE÷6WGö–çBƒ3‚¢bç6WEöVæ&ÆVB…G'VR¢bç6WE÷&VÆV6R…G'VR¢6ö÷&F–æF÷"æFFÒ°¢&†VFW%öVæ&ÆVB#¢G'VRÀ¢'6WGö–çB#¢3‚À¢&7W'&VçE÷FV×W&GW&R#¢#’À¢'7FGW2#¢&†VF–ær"À¢Ð ¢76W'B6Æ–ÖFRæ‡f5öÖöFRÓÒ…d4ÖöFRäôd`¢76W'B6Æ–ÖFRçF&vWE÷FV×W&GW&RÓÒ#¢6ö÷&F–æF÷"æFF²&7W'&VçE÷FV×W&GW&R%ÒÒ3 ¢76W'B6Æ–ÖFRçF&vWE÷FV×W&GW&RÓÒ3 ¢v—B6Æ–ÖFRæ7–æ5÷6WE÷FV×W&GW&R‡FV×W&GW&SÓ3B¢76W'B6Æ–ÖFRçF&vWE÷FV×W&GW&RÓÒ3@¢76W'BbçW6W%÷6WGö–çBÓÒ3@¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5²ÓÕ³ÒÓÒ&†VFW"  ¢6ö÷&F–æF÷"æFF²&7W'&VçE÷FV×W&GW&R%ÒÒ3¢76W'B6Æ–ÖFRçF&vWE÷FV×W&GW&RÓÒ3¢v—B6Æ–ÖFRæ7–æ5÷6WEö‡f5öÖöFR„…d4ÖöFRä„TB¢76W'Bbæ7F—fR—2fÇ6P¢76W'BbçW6W%öVæ&ÆVB—2G'VP¢76W'B6Æ–ÖFRçF&vWE÷FV×W&GW&RÓÒ3@¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5²Ó%Õ³ÒÓÒ'6WGö–çB ¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5²ÓÕ³ÒÓÒ&†VFW"   ¤—FW7BæÖ&²æ7–æ6–ð¦7–æ2FVbFW7E÷W6W%ö†VFW%÷7v—F6…ö6å÷F¶U÷&–÷&—G•ö÷fW%÷b‚’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"‚¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷"¢6ö÷&F–æF÷"çeö†VF–ærÒ`¢bç6WEöVæ&ÆVB…G'VR¢bç6WE÷&VÆV6R…G'VR¢6ö÷&F–æF÷"æFFÒ²&†VFW%öVæ&ÆVB#¢G'VRÂ'6WGö–çB#¢3‡Ð ¢†VFW"Ò7†VFW%7v—F6‚†6ö÷&F–æF÷"Â6ö÷&F–æF÷"æVçG'’¢†VFW"åö&Õ÷VæF–æu÷F–ÖV÷WBÒÆÖ&F¢æöæP¢†VFW"æ7–æ5÷w&—FUö†÷7FFRÒÆÖ&F¢æöæP¢76W'B†VFW"æ—5ööâ—2fÇ6P ¢v—B†VFW"æ7–æ5÷GW&åööâ‚¢76W'Bbæ7F—fR—2fÇ6P¢76W'BbçW6W%öVæ&ÆVB—2G'VP¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5²ÓÕ³ÒÓÒ&†VFW"   ¤—FW7BæÖ&²æ7–æ6–ð¦7–æ2FVbFW7E÷e÷v—G5÷VçF–Å÷W6W%ööfeö6öÖÖæEö—5ö6öæf—&ÖVB‚’ÓâæöæS ¢6ö÷&F–æF÷"Òf¶T6ö÷&F–æF÷"††VFW%öVæ&ÆVCÕG'VR¢bÒd†VF–æt6öçG&öÆÆW"†6ö÷&F–æF÷"¢6ö÷&F–æF÷"çeö†VF–ærÒ`¢6Æ–ÖFRÒ76Æ–ÖFR†6ö÷&F–æF÷"Â6ö÷&F–æF÷"æVçG'’¢6Æ–ÖFRåö&Õ÷VæF–æuö‡f5÷F–ÖV÷WBÒÆÖ&F¢æöæP¢6Æ–ÖFRæ7–æ5÷w&—FUö†÷7FFRÒÆÖ&F¢æöæP ¢bç6WEöVæ&ÆVB…G'VR¢bç6WEöFVÆ’†öãÕG'VRÂfÇVSÓ¢bç6WE÷6WGö–çBƒ3‚¢bç6WE÷&VÆV6R…G'VR¢76W'Bæ÷Bbæ7F—fP¢v—B6Æ–ÖFRæ7–æ5÷6WEö‡f5öÖöFR„…d4ÖöFRäôdb¢76W'Bæ÷Bbæ7F—fP¢76W'B6ö÷&F–æF÷"æ–çFVçE÷VWVRæ6öÖÖæG5²ÓÕ³ÒÓÒ&†VFW"  ¢6ö÷&F–æF÷"æFF²&†VFW%öVæ&ÆVB%ÒÒfÇ6P¢bæöåö'&öF67B‚¢76W'Bbæ7F—fP
+
+def test_restart_preserves_saved_user_off_even_without_pv_ownership() -> None:
+    coordinator = FakeCoordinator(heater_enabled=True)
+    coordinator.entry.options = {
+        "pv_heating_enabled": True,
+        "pv_user_heater_enabled": False,
+        "pv_heating_owned": False,
+    }
+    pv = PVHeatingController(coordinator)
+
+    pv.on_broadcast()
+
+    assert pv.released is False
+    assert pv.user_enabled is False
+    assert [command[0] for command in coordinator.intent_queue.commands] == [
+        "heater"
+    ]
+
+
+def test_restart_keeps_pv_ownership_until_heater_is_off() -> None:
+    coordinator = FakeCoordinator(heater_enabled=True)
+    coordinator.entry.options = {
+        "pv_heating_enabled": True,
+        "pv_user_heater_enabled": False,
+        "pv_heating_owned": True,
+    }
+    pv = PVHeatingController(coordinator)
+
+    pv.on_broadcast()
+    assert coordinator.entry.options["pv_heating_owned"] is True
+    assert coordinator.intent_queue.commands[-1][0] == "heater"
+
+    coordinator.data["heater_enabled"] = False
+    pv.on_broadcast()
+    assert coordinator.entry.options["pv_heating_owned"] is False
+
+
+def test_restart_restores_saved_active_pv_heating() -> None:
+    coordinator = FakeCoordinator(heater_enabled=False)
+    coordinator.entry.options = {
+        "pv_heating_enabled": True,
+        "pv_heating_active": True,
+        "pv_heating_setpoint": 38,
+        "pv_user_heater_enabled": False,
+    }
+    pv = PVHeatingController(coordinator)
+
+    assert pv.active is False
+    assert pv.released is True
+    pv.on_broadcast()
+
+    assert pv.active is True
+    assert [command[0] for command in coordinator.intent_queue.commands] == [
+        "setpoint",
+        "heater",
+    ]
+    assert coordinator.intent_queue.commands[0][1] == {"setpoint": 38}
+    assert coordinator.intent_queue.commands[1][1] == {"heater_enabled": True}
+    assert coordinator.entry.options["pv_heating_active"] is True
+
+
+def test_restart_does_not_restore_saved_pv_when_feature_was_disabled() -> None:
+    coordinator = FakeCoordinator(heater_enabled=False)
+    coordinator.entry.options = {
+        "pv_heating_enabled": False,
+        "pv_heating_active": True,
+        "pv_heating_setpoint": 38,
+        "pv_user_heater_enabled": False,
+    }
+    pv = PVHeatingController(coordinator)
+
+    pv.on_broadcast()
+
+    assert pv.active is False
+    assert pv.released is False
+    assert coordinator.entry.options["pv_heating_active"] is False
+    assert coordinator.intent_queue.commands == []
+
+
+def test_restart_gives_saved_user_thermostat_priority_over_saved_pv() -> None:
+    coordinator = FakeCoordinator(heater_enabled=True)
+    coordinator.entry.options = {
+        "pv_heating_enabled": True,
+        "pv_heating_active": True,
+        "pv_heating_setpoint": 38,
+        "pv_user_heater_enabled": True,
+        "pv_user_setpoint": 35,
+    }
+    pv = PVHeatingController(coordinator)
+
+    pv.on_broadcast()
+
+    assert pv.active is False
+    assert pv.released is False
+    assert coordinator.entry.options["pv_heating_active"] is False
+    assert [command[0] for command in coordinator.intent_queue.commands] == [
+        "setpoint"
+    ]
+
+
+def test_display_setpoint_takes_priority_over_pv() -> None:
+    coordinator = FakeCoordinator()
+    pv = PVHeatingController(coordinator)
+    pv.set_setpoint(38)
+    pv.set_enabled(True)
+    pv.set_release(True)
+    pv.on_broadcast()
+
+    coordinator.data["setpoint"] = 38
+    pv.on_broadcast()
+    assert pv.active
+    assert pv.user_setpoint == 32
+
+    coordinator.data["setpoint"] = 35
+    pv.on_broadcast()
+    assert not pv.active
+    assert pv.user_enabled is True
+    assert pv.user_setpoint == 35
+    assert coordinator.entry.options["pv_heating_owned"] is False
+
+
+def test_display_heater_on_is_not_mistaken_for_pv_confirmation() -> None:
+    coordinator = FakeCoordinator()
+    pv = PVHeatingController(coordinator)
+    pv.set_enabled(True)
+    pv.set_release(True)
+    pv.on_broadcast()
+
+    coordinator.data["heater_enabled"] = True
+    pv.on_broadcast()
+    assert pv.active
+    assert pv.user_enabled is False
+    assert coordinator.entry.options["pv_heating_owned"] is True
+
+
+def test_pv_heater_confirmation_keeps_pv_ownership() -> None:
+    coordinator = FakeCoordinator()
+    pv = PVHeatingController(coordinator)
+    pv.set_enabled(True)
+    pv.set_release(True)
+    pv.on_broadcast()
+    pv_command = coordinator.intent_queue.commands[-1]
+    assert pv_command[2]({"heater_enabled": True}, coordinator.data) is not None
+
+    coordinator.data["heater_enabled"] = True
+    pv.on_broadcast()
+    assert pv.active
+    assert pv.user_enabled is False
+    assert coordinator.entry.options["pv_heating_owned"] is True
+
+
+def test_heater_armed_by_pv_setpoint_keeps_pv_ownership() -> None:
+    coordinator = FakeCoordinator()
+    pv = PVHeatingController(coordinator)
+    pv.set_setpoint(38)
+    pv.set_enabled(True)
+    pv.set_release(True)
+    pv.on_broadcast()
+    assert pv.active
+
+    # The spa may arm the heater as a side effect of accepting the PV target,
+    # before the integration's separate heater-on intent is sent.
+    coordinator.data["setpoint"] = 38
+    coordinator.data["heater_enabled"] = True
+    pv.on_broadcast()
+
+    assert pv.active
+    assert pv.user_enabled is False
+    assert coordinator.entry.options["pv_heating_owned"] is True
+
+
+def test_display_heater_off_allows_pv_to_take_over_again() -> None:
+    coordinator = FakeCoordinator(heater_enabled=True)
+    coordinator.entry.options = {
+        "pv_user_heater_enabled": True,
+        "pv_user_setpoint": 35,
+        "pv_heating_setpoint": 38,
+    }
+    pv = PVHeatingController(coordinator)
+    pv.set_enabled(True)
+    pv.set_release(True)
+    pv.on_broadcast()
+    assert not pv.active
+
+    coordinator.data["heater_enabled"] = False
+    pv.on_broadcast()
+    assert pv.user_enabled is False
+    assert pv.active
+    assert coordinator.entry.options["pv_heating_owned"] is True
+
+
+def test_display_off_during_pv_requests_heater_again() -> None:
+    coordinator = FakeCoordinator()
+    pv = PVHeatingController(coordinator)
+    pv.set_enabled(True)
+    pv.set_delay(on=True, value=0)
+    pv.set_setpoint(38)
+    pv.set_release(True)
+    pv.on_broadcast()
+    pv_command = coordinator.intent_queue.commands[-1]
+    pv_command[2]({"heater_enabled": True}, coordinator.data)
+    coordinator.data["heater_enabled"] = True
+    pv.on_broadcast()
+
+    coordinator.data["heater_enabled"] = False
+    pv.on_broadcast()
+
+    assert pv.active
+    assert pv.user_enabled is False
+    assert coordinator.intent_queue.commands[-1][0] == "heater"
+    assert coordinator.intent_queue.commands[-1][2](
+        {"heater_enabled": True}, coordinator.data
+    ) == coordinator.adapter.build_heater_command(on=True)
+
+
+@pytest.mark.parametrize("user_enabled", [False, True, None])
+def test_disabling_pv_after_restart_respects_user_thermostat(
+    user_enabled: bool | None,
+) -> None:
+    coordinator = FakeCoordinator(heater_enabled=True)
+    coordinator.entry.options = {
+        "pv_heating_enabled": True,
+        "pv_user_heater_enabled": user_enabled,
+    }
+    pv = PVHeatingController(coordinator)
+    assert coordinator.intent_queue.commands == []
+
+    pv.set_enabled(False)
+
+    if user_enabled is False:
+        assert [command[0] for command in coordinator.intent_queue.commands] == [
+            "heater"
+        ]
+        assert coordinator.intent_queue.commands[0][2](
+            {"heater_enabled": False}, coordinator.data
+        ) == coordinator.adapter.build_heater_command(on=False)
+    else:
+        assert coordinator.intent_queue.commands == []
+
+
+@pytest.mark.asyncio
+async def test_pv_release_delays_and_cancels_pending_change() -> None:
+    coordinator = FakeCoordinator()
+    pv = PVHeatingController(coordinator)
+    assert (pv.on_delay, pv.off_delay) == (60, 60)
+    pv.set_enabled(True)
+    pv.set_delay(on=True, value=1)
+    pv.set_delay(on=False, value=1)
+
+    pv.request_release(True)
+    assert pv.release_requested is True
+    assert pv.released is False
+    assert not pv.active
+    pv.request_release(False)
+    await asyncio.sleep(0)
+    assert pv.released is False
+    assert coordinator.intent_queue.commands == []
+
+    pv.request_release(True)
+    await asyncio.sleep(1.05)
+    assert pv.released is True
+    assert pv.active
+    pv.request_release(False)
+    assert pv.released is True
+    await asyncio.sleep(1.05)
+    assert pv.released is False
+    assert not pv.active
+
+
+def test_pv_requires_all_conditions_and_keeps_user_target() -> None:
+    coordinator = FakeCoordinator()
+    pv = PVHeatingController(coordinator)
+    pv.set_setpoint(38)
+    pv.set_release(True)
+    assert not pv.active
+    assert coordinator.intent_queue.commands == []
+
+    pv.set_enabled(True)
+    assert pv.active
+    assert pv.user_enabled is False
+    assert pv.user_setpoint == 32
+    assert [command[0] for command in coordinator.intent_queue.commands] == [
+        "setpoint",
+        "heater",
+    ]
+    assert coordinator.intent_queue.commands[0][2](
+        {"setpoint": 38}, coordinator.data
+    ) == coordinator.adapter.build_temp_command(38)
+    assert coordinator.intent_queue.commands[1][2](
+        {"heater_enabled": True}, coordinator.data
+    ) == coordinator.adapter.build_heater_command(on=True)
+
+    pv.set_user_setpoint(34)
+    assert pv.user_setpoint == 34
+    assert coordinator.entry.options["pv_user_setpoint"] == 34
+    commands_before_release = len(coordinator.intent_queue.commands)
+    pv.set_release(False)
+    assert not pv.active
+    assert pv.user_enabled is False
+    assert pv.user_setpoint == 34
+    assert len(coordinator.intent_queue.commands) == commands_before_release + 1
+    assert coordinator.intent_queue.commands[-1][0] == "heater"
+    assert coordinator.intent_queue.commands[-1][1] == {"heater_enabled": False}
+
+
+def test_revoking_pv_release_disarms_heater_without_changing_user_thermostat() -> None:
+    coordinator = FakeCoordinator()
+    pv = PVHeatingController(coordinator)
+    pv.set_setpoint(38)
+    pv.set_enabled(True)
+    pv.set_release(True)
+    assert pv.active
+
+    commands_before_release = len(coordinator.intent_queue.commands)
+    pv.set_release(False)
+
+    assert pv.active is False
+    assert pv.user_enabled is False
+    assert pv.user_setpoint == 32
+    assert len(coordinator.intent_queue.commands) == commands_before_release + 1
+    assert coordinator.intent_queue.commands[-1][0] == "heater"
+    assert coordinator.intent_queue.commands[-1][2](
+        {"heater_enabled": False}, {"heater_enabled": True, "setpoint": 38}
+    ) == coordinator.adapter.build_heater_command(on=False)
+
+
+def test_pv_target_never_replaces_user_thermostat_target_after_release() -> None:
+    coordinator = FakeCoordinator()
+    pv = PVHeatingController(coordinator)
+    coordinator.pv_heating = pv
+    climate = SpaClimate(coordinator, coordinator.entry)
+    pv.set_setpoint(40)
+    pv.set_enabled(True)
+    pv.set_release(True)
+    assert climate.target_temperature == 32
+
+    pv.on_broadcast()
+    pv.set_release(False)
+    assert climate.target_temperature == 32
+
+    # A delayed acknowledgement of the PV write must not become the user's target.
+    coordinator.data["setpoint"] = 40
+    pv.on_broadcast()
+    assert pv.user_setpoint == 32
+    assert climate.target_temperature == 32
+
+    # A subsequent change on the pool display is a user change.
+    coordinator.data["setpoint"] = 35
+    pv.on_broadcast()
+    assert pv.user_setpoint == 35
+    assert climate.target_temperature == 35
+
+
+@pytest.mark.parametrize(
+    ("heater_enabled", "mode", "connected"),
+    [(True, "manual", True), (False, "auto", True), (False, "manual", False)],
+)
+def test_pv_does_not_take_over_user_or_unavailable_spa(
+    heater_enabled: bool, mode: str, connected: bool
+) -> None:
+    coordinator = FakeCoordinator(heater_enabled=heater_enabled, mode=mode)
+    coordinator.is_connected = connected
+    pv = PVHeatingController(coordinator)
+    pv.set_setpoint(38)
+    pv.set_enabled(True)
+    pv.set_release(True)
+
+    assert not pv.active
+    assert coordinator.intent_queue.commands == []
+
+
+def test_pv_waits_for_physical_heater_off_even_with_saved_user_off() -> None:
+    coordinator = FakeCoordinator(heater_enabled=True)
+    coordinator.entry.options = {
+        "pv_user_heater_enabled": False,
+        "pv_heating_setpoint": 38,
+    }
+    pv = PVHeatingController(coordinator)
+    pv.set_enabled(True)
+    pv.set_release(True)
+    assert not pv.active
+
+    coordinator.data["heater_enabled"] = False
+    pv.on_broadcast()
+    assert pv.active
+
+
+def test_user_heat_request_cancels_pending_pv_write() -> None:
+    coordinator = FakeCoordinator()
+    pv = PVHeatingController(coordinator)
+    pv.set_setpoint(38)
+    pv.set_enabled(True)
+    pv.set_release(True)
+    pending_pv_heater = coordinator.intent_queue.commands[-1]
+
+    pv.user_turn_on()
+    assert pv.active is False
+    assert pv.user_enabled is True
+    assert pending_pv_heater[2]({"heater_enabled": True}, coordinator.data) is None
+    assert coordinator.intent_queue.commands[-1][0] == "setpoint"
+
+
+def test_pv_can_take_over_after_connection_returns() -> None:
+    coordinator = FakeCoordinator()
+    coordinator.is_connected = False
+    pv = PVHeatingController(coordinator)
+    pv.set_setpoint(38)
+    pv.set_enabled(True)
+    pv.set_release(True)
+    pv.set_setpoint(38)
+    assert not pv.active
+
+    coordinator.is_connected = True
+    pv.on_broadcast()
+    assert pv.active
+
+
+def test_pv_relinquishes_control_when_manual_mode_is_removed() -> None:
+    coordinator = FakeCoordinator()
+    pv = PVHeatingController(coordinator)
+    pv.set_enabled(True)
+    pv.set_release(True)
+    assert pv.active
+
+    coordinator.heater_mode = "auto"
+    pv.on_broadcast()
+    assert not pv.active
+    assert coordinator.intent_queue.commands[-1][0] == "heater"
+    assert coordinator.intent_queue.commands[-1][1] == {"heater_enabled": False}
+
+
+def test_failed_pv_command_releases_control() -> None:
+    coordinator = FakeCoordinator()
+    pv = PVHeatingController(coordinator)
+    pv.set_setpoint(38)
+    pv.set_enabled(True)
+    pv.set_release(True)
+    failure = coordinator.intent_queue.commands[-1][3]
+    assert failure is not None
+
+    failure()
+    assert pv.active is False
+    assert pv.released is False
+    assert [command[0] for command in coordinator.intent_queue.commands[-2:]] == [
+        "heater",
+        "setpoint",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_pv_target_follows_current_temperature_while_user_thermostat_is_off() -> None:
+    coordinator = FakeCoordinator()
+    pv = PVHeatingController(coordinator)
+    coordinator.pv_heating = pv
+    climate = SpaClimate(coordinator, coordinator.entry)
+    climate._arm_pending_hvac_timeout = lambda: None
+    climate.async_write_ha_state = lambda: None
+
+    pv.set_setpoint(38)
+    pv.set_enabled(True)
+    pv.set_release(True)
+    coordinator.data = {
+        "heater_enabled": True,
+        "setpoint": 38,
+        "current_temperature": 29,
+        "status": "heating",
+    }
+
+    assert climate.hvac_mode == HVACMode.OFF
+    assert climate.target_temperature == 29
+    coordinator.data["current_temperature"] = 30
+    assert climate.target_temperature == 30
+    await climate.async_set_temperature(temperature=34)
+    assert climate.target_temperature == 34
+    assert pv.user_setpoint == 34
+    assert coordinator.intent_queue.commands[-1][0] == "heater"
+
+    coordinator.data["current_temperature"] = 31
+    assert climate.target_temperature == 31
+    await climate.async_set_hvac_mode(HVACMode.HEAT)
+    assert pv.active is False
+    assert pv.user_enabled is True
+    assert climate.target_temperature == 34
+    assert coordinator.intent_queue.commands[-2][0] == "setpoint"
+    assert coordinator.intent_queue.commands[-1][0] == "heater"
+
+
+@pytest.mark.asyncio
+async def test_user_heater_switch_can_take_priority_over_pv() -> None:
+    coordinator = FakeCoordinator()
+    pv = PVHeatingController(coordinator)
+    coordinator.pv_heating = pv
+    pv.set_enabled(True)
+    pv.set_release(True)
+    coordinator.data = {"heater_enabled": True, "setpoint": 38}
+
+    heater = SpaHeaterSwitch(coordinator, coordinator.entry)
+    heater._arm_pending_timeout = lambda: None
+    heater.async_write_ha_state = lambda: None
+    assert heater.is_on is False
+
+    await heater.async_turn_on()
+    assert pv.active is False
+    assert pv.user_enabled is True
+    assert coordinator.intent_queue.commands[-1][0] == "heater"
+
+
+@pytest.mark.asyncio
+async def test_pv_waits_until_user_off_command_is_confirmed() -> None:
+    coordinator = FakeCoordinator(heater_enabled=True)
+    pv = PVHeatingController(coordinator)
+    coordinator.pv_heating = pv
+    climate = SpaClimate(coordinator, coordinator.entry)
+    climate._arm_pending_hvac_timeout = lambda: None
+    climate.async_write_ha_state = lambda: None
+
+    pv.set_enabled(True)
+    pv.set_delay(on=True, value=0)
+    pv.set_setpoint(38)
+    pv.set_release(True)
+    assert not pv.active
+    await climate.async_set_hvac_mode(HVACMode.OFF)
+    assert not pv.active
+    assert coordinator.intent_queue.commands[-1][0] == "heater"
+
+    coordinator.data["heater_enabled"] = False
+    pv.on_broadcast()
+    assert pv.active
