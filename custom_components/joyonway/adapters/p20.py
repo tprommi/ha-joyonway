@@ -298,6 +298,13 @@ _P20B29_ENTITIES: list[SpaEntityDescription] = [
     ),
     SpaEntityDescription(
         platform="binary_sensor",
+        key="heater_active",
+        name="Heating active",
+        icon="mdi:fire",
+        device_class="heat",
+    ),
+    SpaEntityDescription(
+        platform="binary_sensor",
         key="circulation_active",
         name="Circulation active",
         icon="mdi:pump",

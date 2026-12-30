@@ -124,6 +124,20 @@ The integration exposes entities grouped under the standard Home Assistant devic
 | **Status** | Current operational status (`off`, `standby`, `circulation`, `heating`, `ozone`) with dynamic icons |
 | **Jets** | Current jets speed state (`off`, `low`, `high`) |
 
+### Binary sensors
+
+| Entity | Turns on when |
+|---|---|
+| **Circulation active** | The circulation pump is running |
+| **Heating active** | The heating element is on |
+| **Ozone active** | The controller reports ozone activity |
+| **Jets active** | Any jet pump is running |
+| **Light active** | The spa light is on |
+| **Blower active** | The air blower is running (where supported) |
+| **Schedule window active** | The spa clock is within an enabled heating or filtration slot |
+
+A schedule window includes its start time and excludes its end time. Windows can span midnight. The sensor reports `unknown` when the spa time or schedule data is missing or invalid. See the [protocol reference](docs/protocol.md#41-broadcast-state-map-0-indexed-logical-frame-positions) for how the controller states are decoded.
+
 ### Configuration
 
 These entities allow managing the schedules and operating modes of the spa:

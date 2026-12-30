@@ -179,6 +179,9 @@ def test_entity_descriptions(adapter: P23B32Adapter) -> None:
     assert "jets_right" in keys
     assert "current_temperature" in keys
     assert "status" in keys
+    heater = next(desc for desc in descs if desc.key == "heater_active")
+    assert heater.platform == "binary_sensor"
+    assert heater.device_class == "heat"
 
 
 def test_is_heater_enabled(adapter: P23B32Adapter) -> None:
