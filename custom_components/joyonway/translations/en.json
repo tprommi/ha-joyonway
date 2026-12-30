@@ -37,116 +37,9 @@
     "abort": {
       "already_configured": "This bridge is already configured.",
       "reconfigure_successful": "Model updated successfully.",
-      "unsupported_board_version": "âš ï¸ Unsupported controller board version **{version}**.\n\nYour **{model}** controller was recognised and your wiring, bridge and baud rate are all working correctly â€” but this board version has never been verified, so its data layout is unknown and reading it could be unsafe.\n\nPlease [open a GitHub issue]({issues_url}) with your board and panel version (touchpad: **Menu** > **Set** > **About**) so support can be added. The raw frame has been written to the Home Assistant log."
-    }
-  },
-
-
-  "entity": {
-    "sensor": {
-      "current_temperature": { "name": "Current temperature" },
-      "setpoint": { "name": "Setpoint temperature" },
-      "status": {
-        "name": "Status",
-        "state": {
-          "off": "Off",
-          "standby": "Standby",
-          "circulation": "Circulation",
-          "heating": "Heating",
-          "ozone": "Ozone",
-          "unknown": "Unknown"
-        }
-      },
-      "jets": {
-        "name": "Jets",
-        "state": {
-          "off": "Off",
-          "low": "Low",
-          "high": "High"
-        }
-      },
-      "jets_left": {
-        "name": "Jets Left",
-        "state": {
-          "off": "Off",
-          "low": "Low",
-          "high": "High"
-        }
-      },
-      "jets_right": {
-        "name": "Jets Right",
-        "state": {
-          "off": "Off",
-          "low": "Low",
-          "high": "High"
-        }
-      },
-      "spa_datetime": { "name": "Date & time" },
-      "heater_byte_raw": { "name": "Heater byte (raw)" },
-      "jets_byte_raw": { "name": "Jets byte (raw)" },
-      "ozone_mode_byte_raw": { "name": "Ozone mode byte (raw)" },
-      "activity_byte_raw": { "name": "Activity byte (raw)" },
-      "light_cycle_byte_raw": { "name": "Light/cycle byte (raw)" },
-      "frame_length": { "name": "Frame length" },
-      "unmapped_bytes_hash": { "name": "Unmapped bytes hash" }
-    },
-    "binary_sensor": {
-      "bridge_connectivity": { "name": "RS485 bridge" }
-    },
-    "fan": {
-      "jets": { "name": "Jets" },
-      "jets_left": { "name": "Jets Left" },
-      "jets_right": { "name": "Jets Right" }
-    },
-    "switch": {
-      "heater": { "name": "Heating" },
-      "ozone": { "name": "Ozone" },
-      "blower": { "name": "Blower" },
-      "auto_sync_clock": { "name": "Auto-sync clock" },
-      "manual_ozone": { "name": "Manual ozone" },
-      "manual_heating": { "name": "Manual heating" },
-      "heat_slot1_enabled": { "name": "Heat slot 1" },
-      "heat_slot2_enabled": { "name": "Heat slot 2" },
-      "filter_slot1_enabled": { "name": "Filter slot 1" },
-      "filter_slot2_enabled": { "name": "Filter slot 2" }
-    },
-    "time": {
-      "heat_slot1_start": { "name": "Heat slot 1 begin" },
-      "heat_slot1_end": { "name": "Heat slot 1 end" },
-      "heat_slot2_start": { "name": "Heat slot 2 begin" },
-      "heat_slot2_end": { "name": "Heat slot 2 end" },
-      "filter_slot1_start": { "name": "Filter slot 1 begin" },
-      "filter_slot1_end": { "name": "Filter slot 1 end" },
-      "filter_slot2_start": { "name": "Filter slot 2 begin" },
-      "filter_slot2_end": { "name": "Filter slot 2 end" }
-    },
-    "climate": {
-      "thermostat": { "name": "Thermostat" }
-    },
-    "light": {
-      "light": {
-        "name": "Light",
-        "state_attributes": {
-          "effect": {
-            "name": "Effect",
-            "state": {
-              "auto": "Auto",
-              "red": "Red",
-              "green": "Green",
-              "yellow": "Yellow",
-              "blue": "Blue",
-              "purple": "Purple",
-              "cyan": "Cyan",
-              "white": "White"
-            }
-          }
-        }
-      }
-    }
-  },
-  "exceptions": {
-    "manual_heating_disabled": {
-      "message": "Cannot change HVAC mode while Manual heating is disabled. Enable the 'Manual heating' switch in the configuration section first."
-    }
-  }
-}
+      "unsupported_board_version": "âš ï¸ Unsupported controller board version **{version}**.\n\nYour **{model}** controller was recognised and your wiring, bridge and baud rate are all working correctly â€” but this board version has never been verified, so its data layout is unknown and reading it-÷âÚ$z{-®éÜj×Hˆ’™]ÈšYÚ‹ˆœİ]HˆÂˆ›Ù™ˆˆ“Ù™ˆ‹ˆ›İÈˆ“İÈ‹ˆšYÚˆ’YÚ‚ˆBˆKˆœÜWÙ]][YHˆÈ›˜[YHˆ‘]H	ˆ[YHˆKˆšX]\—Ø]WÜ˜]ÈˆÈ›˜[YHˆ’X]\ˆ]H
+˜]ÊHˆKˆš™]×Ø]WÜ˜]ÈˆÈ›˜[YHˆ’™]È]H
+˜]ÊHˆKˆ›Ş›Û™WÛ[ÙWØ]WÜ˜]ÈˆÈ›˜[YHˆ“Ş›Û™H[ÙH]H
+˜]ÊHˆKˆ˜Xİ]š]WØ]WÜ˜]ÈˆÈ›˜[YHˆXİ]š]H]H
+˜]ÊHˆKˆ›YÚØŞXÛWØ]WÜ˜]ÈˆÈ›˜[YHˆ“YÚØŞXÛH]H
+˜]ÊHˆKˆ™œ˜[YWÛ[™İˆÈ›˜[YHˆ‘œ˜[YH[™İˆKˆ[›X\YØ]\×Ú\ÚˆÈ›˜[YHˆ•[›X\Y]\È\ÚˆKˆ˜Ø[İ[]YÜİÙ\ˆˆÈ›˜[YHˆ”İÙ\ˆ\İ[X]HˆBˆKˆ˜š[˜\WÜÙ[œÛÜˆˆÂˆ˜œšYÙWØÛÛ›™Xİ]š]HˆÈ›˜[YHˆ””ÍHœšYÙHˆBˆKˆ™˜[ˆˆÂˆš™]ÈˆÈ›˜[YHˆ’™]ÈˆKˆš™]×ÛYˆÈ›˜[YHˆ’™]ÈYˆKˆš™]×ÜšYÚˆÈ›˜[YHˆ’™]ÈšYÚˆBˆKˆœİÚ]ÚˆÂˆšX]\ˆˆÈ›˜[YHˆ’X][™ÈˆKˆ›Ş›Û™HˆÈ›˜[YHˆ“Ş›Û™HˆKˆ˜›İÙ\ˆˆÈ›˜[YHˆ›İÙ\ˆˆKˆ˜]]×ÜŞ[˜×ØÛØÚÈˆÈ›˜[YHˆ]]Ë\Ş[˜ÈÛØÚÈˆKˆ›X[X[ÛŞ›Û™HˆÈ›˜[YHˆ“X[X[Ş›Û™HˆKˆ›X[X[ÚX][™ÈˆÈ›˜[YHˆ“X[X[X][™ÈˆKˆšX]ÜÛİWÙ[˜X›YˆÈ›˜[YHˆ’X]ÛİHˆKˆšX]ÜÛİ—Ù[˜X›YˆÈ›˜[YHˆ’X]ÛİˆˆKˆ™š[\—ÜÛİWÙ[˜X›YˆÈ›˜[YHˆ‘š[\ˆÛİHˆKˆ™š[\—ÜÛİ—Ù[˜X›YˆÈ›˜[YHˆ‘š[\ˆÛİˆˆBˆKˆ›[X™\ˆˆÂˆœİÙ\—Ü[\ÛİÈˆÈ›˜[YHˆ”İÙ\ˆ8 %[\İÈÈİYÙHHˆKˆœİÙ\—Ü[\ÚYÚˆÈ›˜[YHˆ”İÙ\ˆ8 %[\YÚÈİYÙHˆˆKˆœİÙ\—ØÚ\˜İ[][ÛˆˆÈ›˜[YHˆ”İÙ\ˆ8 %Ú\˜İ[][Ûˆ[\ˆKˆœİÙ\—ÚX][™ÈˆÈ›˜[YHˆ”İÙ\ˆ8 %X][™ÈˆKˆœİÙ\—ÛŞ›Û™HˆÈ›˜[YHˆ”İÙ\ˆ8 %Ş›Û™HˆKˆœİÙ\—ÛYÚˆÈ›˜[YHˆ”İÙ\ˆ8 %YÚˆKˆœİÙ\—Ø›İÙ\ˆˆÈ›˜[YHˆ”İÙ\ˆ8 %›İÙ\ˆˆBˆKˆ[YHˆÂˆšX]ÜÛİWÜİ\ˆÈ›˜[YHˆ’X]ÛİH™YÚ[ˆˆKˆšX]ÜÛİWÙ[™ˆÈ›˜[YHˆ’X]ÛİH[™ˆKˆšX]ÜÛİ—Üİ\ˆÈ›˜[YHˆ’X]Ûİˆ™YÚ[ˆˆKˆšX]ÜÛİ—Ù[™ˆÈ›˜[YHˆ’X]Ûİˆ[™ˆKˆ™š[\—ÜÛİWÜİ\ˆÈ›˜[YHˆ‘š[\ˆÛİH™YÚ[ˆˆKˆ™š[\—ÜÛİWÙ[™ˆÈ›˜[YHˆ‘š[\ˆÛİH[™ˆKˆ™š[\—ÜÛİ—Üİ\ˆÈ›˜[YHˆ‘š[\ˆÛİˆ™YÚ[ˆˆKˆ™š[\—ÜÛİ—Ù[™ˆÈ›˜[YHˆ‘š[\ˆÛİˆ[™ˆBˆKˆ˜Û[X]HˆÂˆ\›[Üİ]ˆÈ›˜[YHˆ•\›[Üİ]ˆBˆKˆ›YÚˆÂˆ›YÚˆÂˆ›˜[YHˆ“YÚ‹ˆœİ]WØ]šX]\ÈˆÂˆ™Y™™XİˆÂˆ›˜[YHˆ‘Y™™Xİ‹ˆœİ]HˆÂˆ˜]]Èˆ]]È‹ˆœ™Yˆ”™Y‹ˆ™Ü™Y[ˆˆ‘Ü™Y[ˆ‹ˆY[İÈˆ–Y[İÈ‹ˆ˜›YHˆ›YH‹ˆœ\œHˆ”\œH‹ˆ˜ŞX[ˆˆŞX[ˆ‹ˆÚ]Hˆ•Ú]H‚ˆBˆBˆBˆBˆBˆKˆ™^Ù\[ÛœÈˆÂˆ›X[X[ÚX][™×Ù\ØX›YˆÂˆ›Y\ÜØYÙHˆØ[››İÚ[™ÙHPÈ[ÙHÚ[HX[X[X][™È\È\ØX›Yˆ[˜X›HH	ÓX[X[X][™ÉÈİÚ]Ú[ˆHÛÛ™šYİ\˜][ÛˆÙXİ[Ûˆš\œİˆ‚ˆBˆBŸB

@@ -107,11 +107,35 @@
       },
       "unmapped_bytes_hash": {
         "name": "Hash der nicht gemappten Bytes"
+      },
+      "calculated_power": {
+        "name": "Leistung — berechnet"
       }
     },
     "binary_sensor": {
       "bridge_connectivity": {
         "name": "RS485-Bridge"
+      },
+      "ozone_active": {
+        "name": "Ozon aktiv"
+      },
+      "heater_active": {
+        "name": "Heizung aktiv"
+      },
+      "circulation_active": {
+        "name": "Zirkulation aktiv"
+      },
+      "schedule_window_active": {
+        "name": "Zeitfenster aktiv"
+      },
+      "blower_active": {
+        "name": "Luftsprudler aktiv"
+      },
+      "jets_active": {
+        "name": "Düsen aktiv"
+      },
+      "light_active": {
+        "name": "Licht aktiv"
       }
     },
     "fan": {
@@ -156,6 +180,15 @@
       "filter_slot2_enabled": {
         "name": "Filter-Slot 2"
       }
+    },
+    "number": {
+      "power_pump_low": { "name": "Leistung — Pumpe niedrig / Stufe 1" },
+      "power_pump_high": { "name": "Leistung — Pumpe hoch / Stufe 2" },
+      "power_circulation": { "name": "Leistung — Zirkulationspumpe" },
+      "power_heating": { "name": "Leistung — Heizung" },
+      "power_ozone": { "name": "Leistung — Ozon" },
+      "power_light": { "name": "Leistung — Licht" },
+      "power_blower": { "name": "Leistung — Blower" }
     },
     "time": {
       "heat_slot1_start": {
