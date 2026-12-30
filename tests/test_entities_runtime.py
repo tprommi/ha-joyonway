@@ -162,6 +162,7 @@ class DummyCoordinator:
         self.intent_queue = DummyIntentQueue(self)
         self.pv_heating = SimpleNamespace(
             active=False,
+            restoring_user_target=False,
             user_setpoint=None,
             user_turn_on=lambda: None,
             user_turn_off=lambda: False,
@@ -637,6 +638,7 @@ async def test_climate_set_temperature_accepts_hvac_mode_without_temperature(
     assert climate._pending_temp is None
     assert climate._debounce_task is None
     climate._cancel_pending_hvac_timeout()
+
 
 @pytest.mark.asyncio
 async def test_climate_set_temperature_rejects_hvac_mode_in_auto_mode(

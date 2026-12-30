@@ -456,7 +456,8 @@ class JoyonwayBaseAdapter:
             "circulation_active": heating_cycle_active,
             "jets_active": bool(jet_byte),
             "light_active": bool(light_byte & self._mask_light),
-            "heater_enabled": heater_status in ("standby", "circulation", "heating"),
+            "heater_enabled": heater_status
+            in ("standby", "circulation", "heating"),
             "status": status,
             "heater_byte": heater_byte,
             "ozone_active": heater_status == "ozone",

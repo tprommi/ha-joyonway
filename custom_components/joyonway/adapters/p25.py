@@ -65,7 +65,7 @@ LIGHT_COLOR_INDEX_TO_NAME: dict[int, str] = {
     6: "purple",
     7: "cyan",
     8: "white",
-    }
+}
 LIGHT_COLOR_NAME_TO_INDEX: dict[str, int] = {
     v: k for k, v in LIGHT_COLOR_INDEX_TO_NAME.items()
 }
@@ -333,13 +333,6 @@ class P25B37Adapter(P25BaseAdapter):
 _P25_ENTITIES: list[SpaEntityDescription] = [
     # Sensors
     SpaEntityDescription(
-        platform="binary_sensor",
-        key="heater_active",
-        name="Heating element active",
-        icon="mdi:heat-wave",
-        device_class="heat",
-    ),
-    SpaEntityDescription(
         platform="sensor",
         key="current_temperature",
         name="Current temperature",
@@ -383,8 +376,8 @@ _P25_ENTITIES: list[SpaEntityDescription] = [
     SpaEntityDescription(
         platform="binary_sensor",
         key="heater_active",
-        name="Heating active",
-        icon="mdi:fire",
+        name="Heating element active",
+        icon="mdi:heat-wave",
         device_class="heat",
     ),
     SpaEntityDescription(

@@ -16,12 +16,20 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from homeassistant.components.climate import HVACMode
-from homeassistant.const import CONF_HOST
+from homeassistant.const import CONF_HOST, MAJOR_VERSION, MINOR_VERSION
 
 from custom_components.joyonway.adapters.p25 import P25B85Adapter
 from custom_components.joyonway.climate import SpaClimate
 from custom_components.joyonway.pv_heating import PVHeatingController
 from custom_components.joyonway.switch import SpaHeaterSwitch
+
+
+def _climate_target_temperature(climate: SpaClimate) -> float | None:
+    """Read the temperature through the API supported by this HA version."""
+    property_name = "native_target_temperature"
+    if (MAJOR_VERSION, MINOR_VERSION) < (2026, 11):
+        property_name = "target_temperature"
+    return getattr(climate, property_name)
 
 
 class FakeIntentQueue:
@@ -438,23 +446,23 @@ def test_pv_target_never_replaces_user_thermostat_target_after_release() -> None
     pv.set_setpoint(40)
     pv.set_enabled(True)
     pv.set_release(True)
-    assert climate.target_temperature == 32
+    assert _climate_target_temperature(climate) == 32
 
     pv.on_broadcast()
     pv.set_release(False)
-    assert climate.target_temperature == 32
+    assert _climate_target_temperature(climate) == 32
 
     # A delayed acknowledgement of the PV write must not become the user's target.
     coordinator.data["setpoint"] = 40
     pv.on_broadcast()
     assert pv.user_setpoint == 32
-    assert climate.target_temperature == 32
+    assert _climate_target_temperature(climate) == 32
 
     # A subsequent change on the pool display is a user change.
     coordinator.data["setpoint"] = 35
     pv.on_broadcast()
     assert pv.user_setpoint == 35
-    assert climate.target_temperature == 35
+    assert _climate_target_temperature(climate) == 35
 
 
 @pytest.mark.parametrize(
@@ -573,11 +581,11 @@ async def test_pv_target_follows_current_temperature_while_user_thermostat_is_of
     }
 
     assert climate.hvac_mode == HVACMode.OFF
-    assert climate.target_temperature == 29
+    assert _climate_target_temperature(climate) == 29
     coordinator.data["current_temperature"] = 30
-    assert climate.target_temperature == 30
+    assert _climate_target_temperature(climate) == 30
     await climate.async_set_temperature(temperature=34)
-    assert climate.target_temperature == 34
+    assert _climate_target_temperature(climate) == 34
     assert pv.user_setpoint == 34
     assert coordinator.intent_queue.commands[-1][0] == "heater"
 
@@ -586,7 +594,7 @@ async def test_pv_target_follows_current_temperature_while_user_thermostat_is_of
     await climate.async_set_hvac_mode(HVACMode.HEAT)
     assert pv.active is False
     assert pv.user_enabled is True
-    assert climate.target_temperature == 34
+    assert _climate_target_temperature(climate) == 34
     assert coordinator.intent_queue.commands[-2][0] == "setpoint"
     assert coordinator.intent_queue.commands[-1][0] == "heater"
 
