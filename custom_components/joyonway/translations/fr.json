@@ -112,8 +112,9 @@
       "filter_slot2_enabled": { "name": "Filtration créneau 2" }
     },
     "number": {
-      "power_pump_low": { "name": "Puissance pompe basse / circulation" },
-      "power_pump_high": { "name": "Puissance pompe haute" },
+      "power_pump_low": { "name": "Puissance pompe basse / étage 1" },
+      "power_pump_high": { "name": "Puissance pompe haute / étage 2" },
+      "power_circulation": { "name": "Puissance de la pompe de circulation" },
       "power_heating": { "name": "Puissance chauffage" },
       "power_ozone": { "name": "Puissance ozone" },
       "power_light": { "name": "Puissance éclairage" },

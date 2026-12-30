@@ -112,8 +112,9 @@
       "filter_slot2_enabled": { "name": "Przedział filtrowania 2" }
     },
     "number": {
-      "power_pump_low": { "name": "Moc dysz niska / cyrkulacji" },
-      "power_pump_high": { "name": "Moc dysz wysoka" },
+      "power_pump_low": { "name": "Moc pompy niska / bieg 1" },
+      "power_pump_high": { "name": "Moc pompy wysoka / bieg 2" },
+      "power_circulation": { "name": "Moc pompy cyrkulacyjnej" },
       "power_heating": { "name": "Moc grzania" },
       "power_ozone": { "name": "Moc ozonowania" },
       "power_light": { "name": "Moc oświetlenia" },

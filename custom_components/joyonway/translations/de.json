@@ -182,8 +182,9 @@
       }
     },
     "number": {
-      "power_pump_low": { "name": "Leistung Düsen niedrig / Zirkulation" },
-      "power_pump_high": { "name": "Leistung Düsen hoch" },
+      "power_pump_low": { "name": "Pumpenleistung niedrig / Stufe 1" },
+      "power_pump_high": { "name": "Pumpenleistung hoch / Stufe 2" },
+      "power_circulation": { "name": "Leistung Zirkulationspumpe" },
       "power_heating": { "name": "Heizleistung" },
       "power_ozone": { "name": "Ozonleistung" },
       "power_light": { "name": "Lichtleistung" },
