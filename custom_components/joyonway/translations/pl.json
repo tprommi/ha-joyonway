@@ -92,9 +92,15 @@
       "calculated_power": { "name": "Obliczona moc" }
     },
     "binary_sensor": {
-      "pv_heating_active": { "name": "Ogrzewanie PV aktywne" },
       "bridge_connectivity": { "name": "Mostek RS485" },
-      "heater_active": { "name": "Ogrzewanie aktywne" }
+      "ozone_active": { "name": "Ozonowanie aktywne" },
+      "heater_active": { "name": "Grzałka aktywna" },
+      "circulation_active": { "name": "Cyrkulacja aktywna" },
+      "schedule_window_active": { "name": "Aktywne okno harmonogramu" },
+      "blower_active": { "name": "Dmuchawa aktywna" },
+      "jets_active": { "name": "Dysze aktywne" },
+      "light_active": { "name": "Światło włączone" },
+      "pv_heating_active": { "name": "Ogrzewanie PV aktywne" }
     },
     "fan": {
       "jets": { "name": "Dysze" },
@@ -119,12 +125,13 @@
       "pv_heating_setpoint": { "name": "Temperatura docelowa ogrzewania PV" },
       "pv_heating_on_delay": { "name": "Opóźnienie włączenia ogrzewania PV" },
       "pv_heating_off_delay": { "name": "Opóźnienie wyłączenia ogrzewania PV" },
-      "power_pump_low": { "name": "Moc dysz niska / cyrkulacji" },
-      "power_pump_high": { "name": "Moc dysz wysoka" },
-      "power_heating": { "name": "Moc grzania" },
-      "power_ozone": { "name": "Moc ozonowania" },
-      "power_light": { "name": "Moc oświetlenia" },
-      "power_blower": { "name": "Moc dmuchawy" }
+      "power_pump_low": { "name": "Moc — pompa niska / bieg 1" },
+      "power_pump_high": { "name": "Moc — pompa wysoka / bieg 2" },
+      "power_circulation": { "name": "Moc — pompa cyrkulacyjna" },
+      "power_heating": { "name": "Moc — grzanie" },
+      "power_ozone": { "name": "Moc — ozonowanie" },
+      "power_light": { "name": "Moc — oświetlenie" },
+      "power_blower": { "name": "Moc — dmuchawa" }
     },
     "time": {
       "heat_slot1_start": { "name": "Początek przedziału ogrzewania 1" },

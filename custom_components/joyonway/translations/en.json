@@ -92,9 +92,15 @@
       "calculated_power": { "name": "Calculated power" }
     },
     "binary_sensor": {
-      "pv_heating_active": { "name": "PV heating active" },
       "bridge_connectivity": { "name": "RS485 bridge" },
-      "heater_active": { "name": "Heating active" }
+      "ozone_active": { "name": "Ozone active" },
+      "heater_active": { "name": "Heating element active" },
+      "circulation_active": { "name": "Circulation active" },
+      "schedule_window_active": { "name": "Schedule window active" },
+      "blower_active": { "name": "Blower active" },
+      "jets_active": { "name": "Jets active" },
+      "light_active": { "name": "Light active" },
+      "pv_heating_active": { "name": "PV heating active" }
     },
     "fan": {
       "jets": { "name": "Jets" },
@@ -119,12 +125,13 @@
       "pv_heating_setpoint": { "name": "PV heating target temperature" },
       "pv_heating_on_delay": { "name": "PV heating on delay" },
       "pv_heating_off_delay": { "name": "PV heating off delay" },
-      "power_pump_low": { "name": "Pump low / circulation power" },
-      "power_pump_high": { "name": "Pump high power" },
-      "power_heating": { "name": "Heating power" },
-      "power_ozone": { "name": "Ozone power" },
-      "power_light": { "name": "Light power" },
-      "power_blower": { "name": "Blower power" }
+      "power_pump_low": { "name": "Power — pump low / stage 1" },
+      "power_pump_high": { "name": "Power — pump high / stage 2" },
+      "power_circulation": { "name": "Power — circulation pump" },
+      "power_heating": { "name": "Power — heating" },
+      "power_ozone": { "name": "Power — ozone" },
+      "power_light": { "name": "Power — light" },
+      "power_blower": { "name": "Power — blower" }
     },
     "time": {
       "heat_slot1_start": { "name": "Heat slot 1 begin" },

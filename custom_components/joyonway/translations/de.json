@@ -108,22 +108,17 @@
       "unmapped_bytes_hash": {
         "name": "Hash der nicht gemappten Bytes"
       },
-      "calculated_power": {
-        "name": "Berechnete Leistung"
-      }
+      "calculated_power": { "name": "Leistung — berechnet" }
     },
     "binary_sensor": {
       "bridge_connectivity": {
         "name": "RS485-Bridge"
       },
-      "pv_heating_active": {
-        "name": "PV-Heizen aktiv"
-      },
       "ozone_active": {
         "name": "Ozon aktiv"
       },
       "heater_active": {
-        "name": "Heizung aktiv"
+        "name": "Heizelement aktiv"
       },
       "circulation_active": {
         "name": "Zirkulation aktiv"
@@ -139,6 +134,9 @@
       },
       "light_active": {
         "name": "Licht aktiv"
+      },
+      "pv_heating_active": {
+        "name": "PV-Heizen aktiv"
       }
     },
     "fan": {
@@ -196,12 +194,13 @@
       },
       "pv_heating_on_delay": { "name": "PV-Heizung Einschaltverzögerung" },
       "pv_heating_off_delay": { "name": "PV-Heizung Ausschaltverzögerung" },
-      "power_pump_low": { "name": "Leistung Düsen niedrig / Zirkulation" },
-      "power_pump_high": { "name": "Leistung Düsen hoch" },
-      "power_heating": { "name": "Heizleistung" },
-      "power_ozone": { "name": "Ozonleistung" },
-      "power_light": { "name": "Lichtleistung" },
-      "power_blower": { "name": "Blower-Leistung" }
+      "power_pump_low": { "name": "Leistung — Pumpe niedrig / Stufe 1" },
+      "power_pump_high": { "name": "Leistung — Pumpe hoch / Stufe 2" },
+      "power_circulation": { "name": "Leistung — Zirkulationspumpe" },
+      "power_heating": { "name": "Leistung — Heizung" },
+      "power_ozone": { "name": "Leistung — Ozon" },
+      "power_light": { "name": "Leistung — Licht" },
+      "power_blower": { "name": "Leistung — Blower" }
     },
     "time": {
       "heat_slot1_start": {
