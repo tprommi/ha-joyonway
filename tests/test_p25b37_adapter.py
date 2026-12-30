@@ -114,6 +114,26 @@ def test_p25b37_parse_status(b37_adapter: P25B37Adapter, logical_frame: bytes) -
     assert result["blower_present"] is False
 
 
+@pytest.mark.parametrize(
+    ("light_cycle_byte", "circulation_active", "light_active"),
+    [(0x00, False, False), (0x80, True, False), (0x81, True, True)],
+)
+def test_p25b37_activity_sensors_follow_documented_bits(
+    b37_adapter: P25B37Adapter,
+    logical_frame: bytes,
+    light_cycle_byte: int,
+    circulation_active: bool,
+    light_active: bool,
+) -> None:
+    frame = bytearray(logical_frame)
+    frame[17] = light_cycle_byte
+
+    result = b37_adapter.parse_status(bytes(frame))
+
+    assert result["circulation_active"] is circulation_active
+    assert result["light_active"] is light_active
+
+
 def test_p25b37_parse_status_blower_present(
     b37_adapter: P25B37Adapter, logical_frame: bytes
 ) -> None:

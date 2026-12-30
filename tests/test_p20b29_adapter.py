@@ -131,6 +131,38 @@ def test_parse_status_core_fields(adapter: P20B29Adapter, logical_frame: bytes) 
     assert "heater_mode" not in result
 
 
+@pytest.mark.parametrize(
+    ("light_cycle_byte", "circulation_active", "light_active"),
+    [(0x00, False, False), (0x80, True, False), (0x81, True, True)],
+)
+def test_activity_sensors_follow_documented_p20_bits(
+    adapter: P20B29Adapter,
+    logical_frame: bytes,
+    light_cycle_byte: int,
+    circulation_active: bool,
+    light_active: bool,
+) -> None:
+    frame = bytearray(logical_frame)
+    frame[17] = light_cycle_byte
+
+    result = adapter.parse_status(bytes(frame))
+
+    assert result["circulation_active"] is circulation_active
+    assert result["light_active"] is light_active
+
+
+@pytest.mark.parametrize(("heater_byte", "expected"), [(0x20, False), (0x28, True)])
+def test_blower_active_follows_p20_heater_byte_bit(
+    adapter: P20B29Adapter, logical_frame: bytes, heater_byte: int, expected: bool
+) -> None:
+    frame = bytearray(logical_frame)
+    frame[14] = heater_byte
+
+    result = adapter.parse_status(bytes(frame))
+
+    assert result["blower_active"] is expected
+
+
 def test_parse_status_signature_variants(
     adapter: P20B29Adapter, logical_frame: bytes
 ) -> None:

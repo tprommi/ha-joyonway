@@ -134,6 +134,41 @@ def test_parse_status_core_fields(
     assert result_auto["heater_mode"] == "auto"
 
 
+@pytest.mark.parametrize(
+    ("light_cycle_byte", "circulation_active", "light_active"),
+    [(0x00, False, False), (0x80, True, False), (0x81, True, True)],
+)
+def test_p25b85_activity_sensors_follow_documented_bits(
+    b85_adapter: P25B85Adapter,
+    logical_frame: bytes,
+    light_cycle_byte: int,
+    circulation_active: bool,
+    light_active: bool,
+) -> None:
+    frame = bytearray(logical_frame)
+    frame[17] = light_cycle_byte
+
+    result = b85_adapter.parse_status(bytes(frame))
+
+    assert result["circulation_active"] is circulation_active
+    assert result["light_active"] is light_active
+
+
+@pytest.mark.parametrize(("heater_byte", "expected"), [(0x40, False), (0x48, True)])
+def test_blower_active_follows_p25b85_heater_byte_bit(
+    b85_adapter: P25B85Adapter,
+    logical_frame: bytes,
+    heater_byte: int,
+    expected: bool,
+) -> None:
+    frame = bytearray(logical_frame)
+    frame[IDX_HEATER_STATE] = heater_byte
+
+    result = b85_adapter.parse_status(bytes(frame))
+
+    assert result["blower_active"] is expected
+
+
 def test_parse_status_blower_present(
     b85_adapter: P25B85Adapter, logical_frame: bytes
 ) -> None:
