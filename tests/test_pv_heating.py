@@ -425,7 +425,7 @@ def test_failed_pv_command_releases_control() -> None:
 
 
 @pytest.mark.asyncio
-async def test_user_thermostat_stays_off_and_keeps_its_target_during_pv() -> None:
+async def test_pv_target_follows_current_temperature_while_user_thermostat_is_off() -> None:
     coordinator = FakeCoordinator()
     pv = PVHeatingController(coordinator)
     coordinator.pv_heating = pv
@@ -436,15 +436,24 @@ async def test_user_thermostat_stays_off_and_keeps_its_target_during_pv() -> Non
     pv.set_setpoint(38)
     pv.set_enabled(True)
     pv.set_release(True)
-    coordinator.data = {"heater_enabled": True, "setpoint": 38, "status": "heating"}
+    coordinator.data = {
+        "heater_enabled": True,
+        "setpoint": 38,
+        "current_temperature": 29,
+        "status": "heating",
+    }
 
     assert climate.hvac_mode == HVACMode.OFF
-    assert climate.target_temperature == 32
+    assert climate.target_temperature == 29
+    coordinator.data["current_temperature"] = 30
+    assert climate.target_temperature == 30
     await climate.async_set_temperature(temperature=34)
     assert climate.target_temperature == 34
     assert pv.user_setpoint == 34
     assert coordinator.intent_queue.commands[-1][0] == "heater"
 
+    coordinator.data["current_temperature"] = 31
+    assert climate.target_temperature == 31
     await climate.async_set_hvac_mode(HVACMode.HEAT)
     assert pv.active is False
     assert pv.user_enabled is True
