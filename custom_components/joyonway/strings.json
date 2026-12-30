@@ -92,6 +92,13 @@
     },
     "binary_sensor": {
       "bridge_connectivity": { "name": "RS485 bridge" },
+      "ozone_active": { "name": "Ozone active" },
+      "heater_active": { "name": "Heating active" },
+      "circulation_active": { "name": "Circulation active" },
+      "schedule_window_active": { "name": "Schedule window active" },
+      "blower_active": { "name": "Blower active" },
+      "jets_active": { "name": "Jets active" },
+      "light_active": { "name": "Light active" },
       "pv_heating_active": { "name": "PV heating active" }
     },
     "fan": {
